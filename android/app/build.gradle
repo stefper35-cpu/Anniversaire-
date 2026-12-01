@@ -10,8 +10,9 @@ android {
         applicationId 'fr.stefper.anniversaires'
         minSdk 29
         targetSdk 34
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
-        versionName "1.0." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        def run = System.getenv('GITHUB_RUN_NUMBER') ?: '1'
+        versionCode = Integer.parseInt(run)
+        versionName = "1.0." + run
     }
 
     // Même signature à chaque version, pour pouvoir mettre à jour sans désinstaller
