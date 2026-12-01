@@ -442,6 +442,33 @@ input,select,textarea{border-radius:12px}
 .eph-chips{display:flex;flex-wrap:wrap;gap:6px}
 .eph-chips span{padding:4px 10px;border-radius:999px;background:var(--bg);font-size:.85rem;box-shadow:inset 0 0 0 1px var(--line)}
 .eph-src{font-size:.78rem;color:var(--muted);margin:0}
+/* Premium */
+.premium-banner{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:18px;color:#3a2000;
+  background:linear-gradient(135deg,#ffe08a,#ffc23d 45%,#ff9f43);box-shadow:0 8px 22px color-mix(in srgb,#ff9f43 35%,transparent);font-weight:500}
+.premium-banner small{font-size:.8rem;opacity:.85}
+.pb-star{font-size:1.8rem}
+.pb-go{margin-left:auto;font-size:1.6rem;font-weight:700}
+.premium-chip{border-color:#ffc23d!important;color:#a16207}
+#payBg{z-index:40}
+.pay{gap:14px;max-width:520px}
+.pay-hero{text-align:center;padding:18px 12px;border-radius:20px;background:linear-gradient(135deg,var(--accent),var(--pink) 70%,#ff8a3d);color:#fff}
+.pay-hero h2{color:#fff;font-size:1.4rem}
+.pay-hero p{margin:6px 0 0;opacity:.92}
+.pay-star{font-size:2.6rem;line-height:1}
+@media (prefers-reduced-motion:no-preference){.pay-star{animation:star 2.4s ease-in-out infinite}}
+.pay-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.pay-list li{display:flex;gap:12px;align-items:flex-start}
+.pay-list li>span{font-size:1.4rem;flex:none;width:30px;text-align:center}
+.pay-list b{display:block}
+.pay-list small{color:var(--muted)}
+.pay .big-btn{width:100%}
+.pay-note{margin:-6px 0 0;text-align:center;font-size:.8rem;color:var(--muted)}
+.pay-code summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.9rem}
+.pay-code form{display:flex;gap:8px;margin-top:8px}
+.pay-code input{flex:1;text-transform:uppercase;letter-spacing:.05em}
+#payClose{align-self:center}
+body.free .lockable::after{content:" 🔒";font-size:.85em}
+.lock-tease{display:flex;align-items:center;gap:10px;justify-content:center;padding:12px;border-radius:14px;background:var(--bg);color:var(--muted);font-size:.9rem;border:1px dashed var(--line)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 </style>
 </head>
@@ -465,6 +492,11 @@ input,select,textarea{border-radius:12px}
   <div class="scene" id="scene" hidden></div>
   <p class="saint-day" id="saintDay"></p>
   <p class="greeting" id="greeting"></p>
+  <button type="button" class="premium-banner" id="premiumBanner" hidden>
+    <span class="pb-star" aria-hidden="true">⭐</span>
+    <span><b>Passer à Premium</b><br><small>Personnes illimitées, éphéméride, photos, décorations…</small></span>
+    <span class="pb-go" aria-hidden="true">›</span>
+  </button>
 
   <div class="ios-install" id="iosInstall" hidden>
     <img src="apple-touch-icon.png" alt="" width="44" height="44">
@@ -495,8 +527,8 @@ input,select,textarea{border-radius:12px}
         </div>
       </div>
       <div class="photo-actions full">
-        <button type="button" class="ghost small" id="fShoot">📸 Prendre une photo</button>
-        <button type="button" class="ghost small" id="fPick">🖼️ Galerie</button>
+        <button type="button" class="ghost small lockable" id="fShoot">📸 Prendre une photo</button>
+        <button type="button" class="ghost small lockable" id="fPick">🖼️ Galerie</button>
         <button type="button" class="ghost small" id="fPhotoDel" hidden>Retirer la photo</button>
         <input type="file" id="f-photoCam" accept="image/*" capture="environment" hidden>
         <input type="file" id="f-photoFile" accept="image/*" hidden>
@@ -518,7 +550,7 @@ input,select,textarea{border-radius:12px}
         </select>
       </div>
       <div class="full field">
-        <span class="lbl" id="lblRemind">🔔 Me prévenir <small>plusieurs choix possibles</small></span>
+        <span class="lbl" id="lblRemind">🔔 Me prévenir <small id="remindHint">plusieurs choix possibles</small></span>
         <div class="chips" id="remindChips" role="group" aria-labelledby="lblRemind">
           <button type="button" role="checkbox" data-v="0">Le jour J</button>
           <button type="button" role="checkbox" data-v="1">La veille</button>
@@ -553,6 +585,7 @@ input,select,textarea{border-radius:12px}
     <div class="toolbar" id="extraBar">
       <span class="status" id="syncStatus">Chargement…</span>
       <div class="acts">
+        <button class="ghost small premium-chip" id="premiumChip" hidden>⭐ Premium activé</button>
         <button class="ghost small" id="clearExamples" hidden>Supprimer les exemples</button>
         <button class="ghost small" id="exportAll" hidden>Tout ajouter à mon agenda (.ics)</button>
         <button class="ghost small" id="exportJson" hidden>Sauvegarder</button>
@@ -648,6 +681,35 @@ input,select,textarea{border-radius:12px}
 </nav>
 <div class="toast" id="toast" hidden></div>
 <div id="fall" aria-hidden="true"></div>
+<div class="sheet-bg" id="payBg" hidden>
+  <div class="sheet pay" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+    <div class="pay-hero">
+      <div class="pay-star" aria-hidden="true">⭐</div>
+      <h2 id="payTitle">Mes anniversaires Premium</h2>
+      <p id="payReason">Débloque toutes les options, pour toujours.</p>
+    </div>
+    <ul class="pay-list">
+      <li><span>♾️</span><div><b>Personnes illimitées</b><small>La version gratuite est limitée à 30 anniversaires.</small></div></li>
+      <li><span>🔔</span><div><b>Plusieurs rappels</b><small>1 semaine avant, la veille et le jour J pour la même personne.</small></div></li>
+      <li><span>📅</span><div><b>Éphéméride du jour de naissance</b><small>Signe chinois, lune, événements et célébrités du jour.</small></div></li>
+      <li><span>📜</span><div><b>Message avec un fait historique</b><small>Ce qui s'est passé le jour de sa naissance.</small></div></li>
+      <li><span>🎁</span><div><b>Idées cadeaux et budget</b><small>Liste par personne, cases « acheté », budget total.</small></div></li>
+      <li><span>📸</span><div><b>Photos des contacts</b><small>Appareil photo ou galerie.</small></div></li>
+      <li><span>🎄</span><div><b>Décorations de fêtes animées</b><small>Sapin à Noël, citrouilles à Halloween, œufs à Pâques…</small></div></li>
+    </ul>
+    <button type="button" class="primary big-btn" id="payBuy">Débloquer pour <span id="payPrice">4,99 €</span></button>
+    <p class="pay-note">Achat unique, sans abonnement.</p>
+    <details class="pay-code">
+      <summary>J'ai un code de déblocage</summary>
+      <form id="codeForm" novalidate>
+        <input id="codeInput" autocomplete="off" autocapitalize="characters" placeholder="ANNIV-XXXX-XXXX" aria-label="Code de déblocage">
+        <button type="submit" class="primary small">Valider</button>
+      </form>
+      <span class="form-msg" id="codeMsg" role="status"></span>
+    </details>
+    <button type="button" class="ghost" id="payClose">Plus tard</button>
+  </div>
+</div>
 <div class="sheet-bg" id="sheetBg" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-head">
@@ -656,17 +718,17 @@ input,select,textarea{border-radius:12px}
     </div>
     <div class="sheet-tabs" role="tablist" aria-label="Fiche">
       <button type="button" role="tab" id="stMain" aria-selected="true">📋 Fiche</button>
-      <button type="button" role="tab" id="stEphem" aria-selected="false">📅 Éphéméride</button>
+      <button type="button" role="tab" id="stEphem" aria-selected="false" class="lockable">📅 Éphéméride</button>
     </div>
     <div id="sheetMain" class="sheet-pane">
     <section aria-labelledby="factsTitle">
       <h3 id="factsTitle">En bref</h3>
       <ul class="facts" id="facts"></ul>
-      <div class="msg-tools"><button type="button" class="primary small" id="photoShoot">📸 Prendre une photo</button><button type="button" class="ghost small" id="photoAdd">🖼️ Choisir dans la galerie</button><button type="button" class="ghost small" id="photoDel" hidden>Retirer la photo</button><span class="status" id="photoStatus"></span></div>
+      <div class="msg-tools"><button type="button" class="primary small lockable" id="photoShoot">📸 Prendre une photo</button><button type="button" class="ghost small" id="photoAdd">🖼️ Choisir dans la galerie</button><button type="button" class="ghost small" id="photoDel" hidden>Retirer la photo</button><span class="status" id="photoStatus"></span></div>
       <div class="msg-tools"><a class="btnlink gcal" id="gcalLink" href="#" target="_blank" rel="noopener">Ajouter à Google Agenda</a></div>
     </section>
     <section aria-labelledby="giftsTitle">
-      <h3 id="giftsTitle">Idées cadeaux</h3>
+      <h3 id="giftsTitle" class="lockable">Idées cadeaux</h3>
       <ul class="gifts" id="giftList"></ul>
       <span class="gift-sum" id="giftSum"></span>
       <form class="gift-add" id="giftForm" novalidate>
@@ -690,7 +752,7 @@ input,select,textarea{border-radius:12px}
           <option value="retard">En retard</option>
         </select>
         <button type="button" class="ghost small" id="msgNext">Autre message</button>
-        <button type="button" class="ghost small" id="msgFact">📜 Avec un fait du jour de naissance</button>
+        <button type="button" class="ghost small lockable" id="msgFact">📜 Avec un fait du jour de naissance</button>
         <button type="button" class="ghost small" id="msgFactNext" hidden>Autre fait</button>
         <button type="button" class="ghost small" id="msgClaude" hidden>Écrire avec Claude</button>
       </div>
@@ -917,6 +979,7 @@ $("vcfFile").addEventListener("change",async e=>{
   let n=0;
   for(const v of list){
     const key=v.name.toLowerCase()+"|"+v.day+"|"+v.month;if(seen.has(key))continue;seen.add(key);
+    if(!premium&&items.filter(x=>!x.example).length+n>=FREE_LIMIT){paywall(`Import arrêté à ${FREE_LIMIT} anniversaires : passe à Premium pour importer tous tes contacts.`);break}
     const it=normalize({...v,id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)});if(!it)continue;
     try{await store.save(it);n++}catch{}
   }
@@ -1093,6 +1156,8 @@ function renderDeco(){
   const d=decoFor(new Date());decoNow=d;
   const box=$("scene"), bunt=document.querySelector(".bunting");
   const fall=$("fall");
+  if(d&&!premium){bunt.hidden=false;box.hidden=false;box.className="scene off";
+    box.innerHTML=`<button type="button" class="ghost small" id="decoPremium">${esc(d.title.split(" ")[0])} Décoration de fête animée <span aria-hidden="true">🔒</span></button>`;fall.innerHTML="";return}
   if(!d||decoHidden(d.key)){box.hidden=!d;if(d){box.className="scene off";box.innerHTML=`<button type="button" class="ghost small" id="decoOn">${d.title.split(" ")[0]} Afficher la décoration</button>`}bunt.hidden=false;fall.innerHTML="";return}
   bunt.hidden=true;box.hidden=false;box.className="scene scene-"+d.key;
   box.innerHTML=`${d.scene||`<div class="emoji-scene" aria-hidden="true">${Array.from(new Intl.Segmenter("fr",{granularity:"grapheme"}).segment(d.emojis),x=>`<span>${x.segment}</span>`).join("")}</div>`}
@@ -1103,6 +1168,7 @@ function renderDeco(){
   fall.innerHTML=h;
 }
 document.addEventListener("click",e=>{
+  if(e.target.closest("#decoPremium")){paywall("Les décorations de fêtes animées font partie de Premium.");return}
   if(e.target.closest("#decoOff")&&decoNow){try{localStorage.setItem("anniv-deco-off",decoNow.key+new Date().getFullYear())}catch{}renderDeco()}
   if(e.target.closest("#decoOn")){try{localStorage.removeItem("anniv-deco-off")}catch{}renderDeco()}
 });
@@ -1257,6 +1323,42 @@ function openExternal(url){const a=document.createElement("a");a.href=url;a.targ
 try{const v=localStorage.getItem("anniv-gcal");if(v!==null)$("f-gcal").checked=v==="1"}catch{}
 $("f-gcal").addEventListener("change",()=>{try{localStorage.setItem("anniv-gcal",$("f-gcal").checked?"1":"0")}catch{}});
 
+// ----- Premium -----
+const PREMIUM_PRICE="4,99 €";
+const BUY_URL=""; // à remplir quand le paiement sera prêt (Play Store, Stripe…)
+const FREE_LIMIT=30;
+const CODE_HASHES=["c91cce35440b7e9f9db2be4214ae3c689e387dbe7a0041d55164d0f99967fdc0", "6815208bb8d97d10410a8cf01e8db4e46afaa699dd719696584c77891a256ebb", "e59a624b7eb78f662722f68978c056398f5a6be6cfa4f491298dc88258792d97", "ff594654ea37df9a80ac164bec4701f4bd4989a606a183b49478efda9727ae64", "195dfd1c649ffa8d9a691ad8d78175e1e4fe5f7df57a75b2e8d996e3bac78459", "8e726641c874d483410f04e58906c5a22233baa1abd72d7ea2a0604cc26c1840", "c76becd34af9e3aeec5e27c598295eeeefb19e98608878abe679613749e2a64b", "361fddb7c72cf8145b04ff4c88b34ff4032d28ccf61ee67375e2072849b7a6a6", "29c1d7bdddbe18b2b2da1e5202b3a601404ced3169d1683f3ebcaa932ff4eb89", "2267ae2c5b20ae9a1ef21678bb7a176a562db65786f490bef858aadefb940e4a", "15617aa04ac358077752ab509d8b0732bef544296548c3b8d1df29ce2294ec28", "80acb8a69e21954ad8fcdddd5a72f1c0b53d4b8a326181f6e75feb4195b7cc57", "313a3741bdfcd9714afd3331552163352c3ca55173cdb4c0c11024b39fc19d14", "7d20122415694ab8aac70753aa5fa99d4fcf483ded3596be0e4a15b16e1847f1", "cb8ee31cedec7325ccf4fa2a581a88fd4de400fe3b58fc3e221bf6071a36d154", "f82b090b1fe434ff523f5044749ec36fd956863a84a5287e56cc1dfb9de681bf", "c455040b0f078856a112d4c91325c49f4349b78290b754c9ebf24923df1fe05c", "1477c3819a5f617c6209a27ba9e932b19087d58bcf79ea199e3bb210da31fc52", "21d23c4be310ea6ac3733d8879bbfdef3f5fb6ea8c83235e65d6c39f2eb38932", "0ae4adc89aa2138b5abb5637e1c4a374b8ff3fe353ed804e635a8995c2117ef3", "9bb70b74576d75f43a2d1bbd362b4af19b3edb53b72e159cb0ed676e20fe98f7", "30b1746098e5c75e504fec0e48b9e620171856f9f771f47be3ca2fe47b81b773", "faa8de338f181071c6466fb8ad57a74bf1ab2e6ab2283c07443cce79a6bfc734", "3dea6d7c1e3acd2cf5f256c383638b756e48e3f5b5ec2f8acb4f98ead011cac8", "20c62528b6c7201034f074d73259914c4af0d94bf8a666fc1482166ad7b7bc40", "bdbeb7cdd95de6a484c932e6e586759b9605b60fd0156ab8df5a7dc8b026eb5b", "3550750b69d69fd280b337938ee5296d369ebead92b118a63f8adcb0415da01d", "e9c6a50f1ae8f5fad7c150fbf6941b2a8da7ea93c007d8b0847e0ccbb236534d", "7f12eac110d7b110a9655ad48bf86604ae8cde77cc1dc689b9d0c57fa8af7974", "9e1ac6db034ebb764be8f44e68368991b41be08051c66c6bc113a0da69caae9d", "489d50d61d124b8e7c7d8c6e25996fb3b06e6a0c9cdae1a2d8fcfb4634f544ac"];
+let premium=false;
+try{premium=localStorage.getItem("anniv-premium")==="1"}catch{}
+if(window.claude)premium=true; // la version dans Claude reste complète pour son propriétaire
+function isPremium(){return premium}
+function applyPremium(){
+  document.body.classList.toggle("free",!premium);
+  $("premiumBanner").hidden=premium;$("premiumChip").hidden=!premium;
+  $("payPrice").textContent=PREMIUM_PRICE;
+  $("remindHint").textContent=premium?"plusieurs choix possibles":"1 choix · plusieurs avec Premium ⭐";
+}
+function paywall(reason){
+  $("payReason").textContent=reason||"Débloque toutes les options, pour toujours.";
+  $("codeMsg").textContent="";$("payBg").hidden=false;
+}
+function needPremium(reason){if(premium)return true;paywall(reason);return false}
+$("premiumBanner").onclick=()=>paywall();
+$("payClose").onclick=()=>{$("payBg").hidden=true};
+$("payBg").addEventListener("click",e=>{if(e.target===$("payBg"))$("payBg").hidden=true});
+$("payBuy").onclick=()=>{if(BUY_URL)openExternal(BUY_URL);else{$("codeMsg").textContent="Le paiement en ligne arrive bientôt. En attendant, utilise un code de déblocage.";$("payBg").querySelector("details").open=true}};
+async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+$("codeForm").addEventListener("submit",async e=>{
+  e.preventDefault();const c=$("codeInput").value.trim().toUpperCase().replace(/\s+/g,"");
+  if(!c){$("codeInput").focus();return}
+  let ok=false;try{ok=CODE_HASHES.includes(await sha256("anniv:"+c))}catch{}
+  if(!ok){$("codeMsg").textContent="Ce code n'est pas valable. Vérifie les lettres et les tirets.";return}
+  premium=true;try{localStorage.setItem("anniv-premium","1")}catch{}
+  applyPremium();$("payBg").hidden=true;$("codeInput").value="";toast("⭐ Premium activé, merci !");confetti(200);render();renderDeco();
+});
+$("premiumChip").onclick=()=>toast("⭐ Premium est activé sur cet appareil");
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("payBg").hidden)$("payBg").hidden=true});
+
 // ----- Formulaire : nom, puces, photo -----
 function fullName(){return [$("f-first").value.trim(),$("f-last").value.trim()].filter(Boolean).join(" ")}
 function setName(n){const w=String(n||"").trim().split(/\s+/);$("f-first").value=w[0]||"";$("f-last").value=w.slice(1).join(" ")}
@@ -1264,10 +1366,12 @@ function syncChips(){
   for(const b of $("groupChips").querySelectorAll("button"))b.setAttribute("aria-checked",String(b.dataset.v===$("f-group").value));
   for(const b of $("remindChips").querySelectorAll("button"))b.setAttribute("aria-checked",String(b.dataset.v==="-1"?formReminds.length===0:formReminds.includes(+b.dataset.v)));
 }
-let formReminds=[0,1];
+let formReminds=premium?[0,1]:[1];
 $("groupChips").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;$("f-group").value=b.dataset.v;syncChips();renderFormAvatar()});
 $("remindChips").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;const v=+b.dataset.v;
-  if(v<0)formReminds=[];else formReminds=formReminds.includes(v)?formReminds.filter(x=>x!==v):[...formReminds,v].sort((a,c)=>a-c);
+  if(v<0)formReminds=[];
+  else if(!premium){formReminds=[v];if(!$("remindChips").dataset.hinted){$("remindChips").dataset.hinted="1";toast("⭐ Plusieurs rappels par personne avec Premium")}}
+  else formReminds=formReminds.includes(v)?formReminds.filter(x=>x!==v):[...formReminds,v].sort((a,c)=>a-c);
   syncChips()});
 let formPhoto=null; // null = inchangée ; "" = retirée ; sinon nouvelle photo
 function renderFormAvatar(){
@@ -1278,7 +1382,8 @@ function renderFormAvatar(){
   $("fPhotoDel").hidden=!ph;$("fShoot").textContent=ph?"📸 Reprendre":"📸 Prendre une photo";
 }
 $("f-first").addEventListener("input",renderFormAvatar);$("f-last").addEventListener("input",renderFormAvatar);
-$("fShoot").onclick=()=>$("f-photoCam").click();$("fPick").onclick=()=>$("f-photoFile").click();$("fAvatarBtn").onclick=()=>$("f-photoFile").click();
+const fPhotoOk=()=>needPremium("Les photos des contacts font partie de Premium.");
+$("fShoot").onclick=()=>{if(fPhotoOk())$("f-photoCam").click()};$("fPick").onclick=()=>{if(fPhotoOk())$("f-photoFile").click()};$("fAvatarBtn").onclick=()=>{if(fPhotoOk())$("f-photoFile").click()};
 $("fPhotoDel").onclick=()=>{formPhoto="";renderFormAvatar()};
 const onFormPhoto=async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
   try{const ph=validPhoto(await shrinkPhoto(f));if(!ph)throw 0;formPhoto=ph;renderFormAvatar()}catch{$("formMsg").textContent="Impossible d'utiliser cette image."}};
@@ -1288,7 +1393,7 @@ $("f-last").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault(
 
 // ----- Formulaire -----
 function resetForm(){
-  const gc=$("f-gcal").checked;editingId=null;$("form").reset();$("f-gcal").checked=gc;formPhoto=null;formReminds=[0,1];$("f-group").value="autre";updateDateHint();
+  const gc=$("f-gcal").checked;editingId=null;$("form").reset();$("f-gcal").checked=gc;formPhoto=null;formReminds=premium?[0,1]:[1];$("f-group").value="autre";updateDateHint();
   $("submitBtn").textContent="🎉 Ajouter";$("formTitle").textContent="Ajouter un anniversaire";syncChips();renderFormAvatar();$("cancelEdit").hidden=true;$("formMsg").textContent="";
 }
 $("cancelEdit").onclick=resetForm;
@@ -1304,6 +1409,7 @@ $("form").addEventListener("submit",async e=>{
   if(day<1||day>maxDay){msg.textContent=`Le jour doit être entre 1 et ${maxDay} pour ${MONTHS[month-1]}.`;$("f-date").focus();return}
   if(year!=null&&(year<1900||year>new Date().getFullYear())){msg.textContent="L'année doit être entre 1900 et cette année.";$("f-date").focus();return}
   if(year!=null&&month===2&&day===29&&!isLeap(year)){msg.textContent=`${year} n'est pas une année bissextile.`;return}
+  if(!editingId&&!premium&&items.filter(x=>!x.example).length>=FREE_LIMIT){paywall(`La version gratuite est limitée à ${FREE_LIMIT} anniversaires. Passe à Premium pour en ajouter autant que tu veux.`);return}
   const it={id:editingId||("b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,day,month,year,reminds:[...formReminds],remind:formReminds.length?Math.max(...formReminds):-1,note:$("f-note").value.trim(),phone:$("f-phone").value.trim(),group:$("f-group").value,gifts:(items.find(x=>x.id===editingId)||{}).gifts||[],photo:formPhoto!==null?formPhoto:((items.find(x=>x.id===editingId)||{}).photo||"")};
   const wasEdit=!!editingId;
   // Ouvre Google Agenda tout de suite (pendant le clic, sinon le navigateur bloque la fenêtre)
@@ -1364,9 +1470,9 @@ function shrinkPhoto(file){
     img.onerror=()=>{URL.revokeObjectURL(url);ko(new Error("image"))};img.src=url;
   });
 }
-const pickPhoto=()=>$("photoFile").click();
+const pickPhoto=()=>{if(needPremium("Les photos des contacts font partie de Premium."))$("photoFile").click()};
 $("photoBtn").onclick=pickPhoto;$("photoAdd").onclick=pickPhoto;
-$("photoShoot").onclick=()=>$("photoCam").click();
+$("photoShoot").onclick=()=>{if(needPremium("Les photos des contacts font partie de Premium."))$("photoCam").click()};
 const onPhoto=async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";const it=curSheetItem();if(!f||!it)return;
   $("photoStatus").textContent="Préparation de la photo…";
@@ -1435,7 +1541,7 @@ function setSheetTab(t){
   if(t==="ephem"){const it=curSheetItem();if(it)renderEphem(it)}
   try{document.querySelector(".sheet").scrollTop=0}catch{}
 }
-$("stMain").onclick=()=>setSheetTab("main");$("stEphem").onclick=()=>setSheetTab("ephem");
+$("stMain").onclick=()=>setSheetTab("main");$("stEphem").onclick=()=>{if(needPremium("L'éphéméride du jour de naissance fait partie de Premium."))setSheetTab("ephem")};
 
 // ----- Fiche : idées cadeaux et message -----
 function giftCount(x){const n=(x.gifts||[]).filter(g=>!g.done).length;return n?` (${n})`:""}
@@ -1470,7 +1576,7 @@ function renderGifts(){
 }
 async function saveGifts(gifts){const it=curSheetItem();if(!it)return;try{await store.save({...it,gifts})}catch{toast("Enregistrement impossible, réessayez")}}
 $("giftForm").addEventListener("submit",async e=>{
-  e.preventDefault();const it=curSheetItem();if(!it)return;
+  e.preventDefault();if(!needPremium("Les idées cadeaux avec budget font partie de Premium."))return;const it=curSheetItem();if(!it)return;
   const t=$("g-text").value.trim();if(!t){$("g-text").focus();return}
   const bRaw=$("g-budget").value.trim();
   await saveGifts([...(it.gifts||[]),{t:t.slice(0,120),b:bRaw?Math.max(0,Math.round(+bRaw)):null,done:false}]);
@@ -1632,7 +1738,7 @@ Réponds uniquement par le message, sans guillemets ni introduction.`;
     } else st.textContent="Impossible de chercher un fait : vérifie ta connexion internet.";
   }finally{$("msgFact").disabled=false}
 }
-$("msgFact").onclick=()=>{factList=null;factMessage(false)};
+$("msgFact").onclick=()=>{if(!needPremium("Le message avec un fait historique fait partie de Premium."))return;factList=null;factMessage(false)};
 $("msgFactNext").onclick=()=>factMessage(true);
 
 // ----- Émojis -----
@@ -1762,6 +1868,7 @@ async function init(){
     render();
   },err=>{clearTimeout(timer);if(err.code==="revoked"||err.code==="not_granted"){useLocal()}else setStatus("Données inaccessibles pour le moment")});
 }
+applyPremium();
 init();
 try{renderDeco()}catch{}
 // ----- Confettis -----
