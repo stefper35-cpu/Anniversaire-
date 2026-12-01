@@ -425,7 +425,7 @@ input,select,textarea{border-radius:12px}
 .big-btn{padding:13px 26px;font-size:1.02rem}
 @media (max-width:460px){.form-actions .big-btn{flex:1}}
 /* Onglets de la fiche + éphéméride */
-.sheet-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);padding:4px;border-radius:999px}
+.sheet-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);padding:4px;border-radius:999px}
 .sheet-tabs button{background:transparent;padding:8px;font-size:.92rem;color:var(--muted)}
 .sheet-tabs button[aria-selected="true"]{background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff;box-shadow:0 3px 10px color-mix(in srgb,var(--pink) 30%,transparent)}
 .sheet-pane{display:flex;flex-direction:column;gap:18px}
@@ -469,6 +469,29 @@ input,select,textarea{border-radius:12px}
 #payClose{align-self:center}
 body.free .lockable::after{content:" 🔒";font-size:.85em}
 .lock-tease{display:flex;align-items:center;gap:10px;justify-content:center;padding:12px;border-radius:14px;background:var(--bg);color:var(--muted);font-size:.9rem;border:1px dashed var(--line)}
+/* Souvenirs */
+.sheet-tabs button{font-size:.84rem;padding:8px 4px}
+.mem-intro{margin:0;color:var(--muted)}
+.mem-form{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:18px;background:var(--bg)}
+.mem-form h3{font-size:1rem}
+.mem-form label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:600;color:var(--ink)}
+.mem-form input,.mem-form textarea{background:var(--surface)}
+.mem-form textarea{min-height:70px}
+.mem-row{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px}
+.mem-photo{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mem-photo img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.mem-list{display:flex;flex-direction:column;gap:14px;position:relative;padding-left:22px}
+.mem-list::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:3px;border-radius:3px;background:linear-gradient(var(--accent),var(--pink))}
+.mem{position:relative;background:var(--surface);border-radius:18px;box-shadow:0 4px 16px var(--glow)}
+.mem::before{content:"";position:absolute;left:-19px;top:16px;width:13px;height:13px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 3px var(--surface)}
+.mem img{width:100%;max-height:260px;object-fit:cover;display:block;border-radius:18px 18px 0 0}
+.mem-body{padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.mem-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mem-head b{font-family:var(--font-display);font-size:1.3rem;color:var(--accent)}
+.mem-head span{color:var(--muted);font-size:.85rem}
+.mem-head button{margin-left:auto}
+.mem p{margin:0;overflow-wrap:anywhere}
+.mem-empty{text-align:center;color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:16px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 </style>
 </head>
@@ -719,6 +742,7 @@ body.free .lockable::after{content:" 🔒";font-size:.85em}
     <div class="sheet-tabs" role="tablist" aria-label="Fiche">
       <button type="button" role="tab" id="stMain" aria-selected="true">📋 Fiche</button>
       <button type="button" role="tab" id="stEphem" aria-selected="false" class="lockable">📅 Éphéméride</button>
+      <button type="button" role="tab" id="stMem" aria-selected="false" class="lockable">📸 Souvenirs</button>
     </div>
     <div id="sheetMain" class="sheet-pane">
     <section aria-labelledby="factsTitle">
@@ -765,6 +789,28 @@ body.free .lockable::after{content:" 🔒";font-size:.85em}
     </section>
     </div>
     <div id="sheetEphem" class="sheet-pane" hidden></div>
+    <div id="sheetMem" class="sheet-pane" hidden>
+      <p class="mem-intro" id="memIntro"></p>
+      <form class="mem-form" id="memForm" novalidate>
+        <h3>Ajouter un souvenir</h3>
+        <div class="mem-row">
+          <label><span>Année</span><input id="m-year" type="number" inputmode="numeric" min="1900" max="2100"></label>
+          <label class="grow"><span>🎁 Cadeau offert</span><input id="m-gift" maxlength="120" list="m-gifts" placeholder="ex. un vinyle de jazz"></label>
+          <datalist id="m-gifts"></datalist>
+        </div>
+        <label><span>💭 Souvenir</span><textarea id="m-note" maxlength="500" placeholder="ex. Fête surprise chez Julie, gâteau au chocolat, fous rires…"></textarea></label>
+        <div class="mem-photo">
+          <img id="m-prev" alt="" hidden>
+          <button type="button" class="ghost small" id="m-shoot">📸 Prendre une photo</button>
+          <button type="button" class="ghost small" id="m-pick">🖼️ Galerie</button>
+          <button type="button" class="ghost small" id="m-photoDel" hidden>Retirer</button>
+          <input type="file" id="m-cam" accept="image/*" capture="environment" hidden>
+          <input type="file" id="m-file" accept="image/*" hidden>
+        </div>
+        <div class="form-actions"><span class="form-msg" id="m-msg" role="status"></span><button type="submit" class="primary">Enregistrer le souvenir</button></div>
+      </form>
+      <div class="mem-list" id="memList"></div>
+    </div>
   </div>
 </div>
 
@@ -783,7 +829,7 @@ function normalize(v,id){
   const day=+v.day, month=+v.month; if(!(day>=1&&day<=31&&month>=1&&month<=12))return null;
   const gifts=Array.isArray(v.gifts)?v.gifts.filter(g=>g&&typeof g.t==="string"&&g.t.trim()).slice(0,50).map(g=>({t:g.t.slice(0,120),b:Number.isFinite(+g.b)&&g.b!==null&&g.b!==""?Math.max(0,Math.round(+g.b)):null,done:!!g.done})):[];
   const _r=normReminds(v);
-  return {id:String(id??v.id),name:String(v.name||"?").slice(0,80),day,month,year:v.year?+v.year:null,remind:_r.length?Math.max(..._r):-1,reminds:_r,note:v.note?String(v.note).slice(0,200):"",phone:v.phone?String(v.phone).replace(/[^\d+ .()-]/g,"").slice(0,25):"",photo:validPhoto(v.photo),group:GROUPS[v.group]?v.group:"autre",gifts,example:!!v.example};
+  return {id:String(id??v.id),name:String(v.name||"?").slice(0,80),day,month,year:v.year?+v.year:null,remind:_r.length?Math.max(..._r):-1,reminds:_r,note:v.note?String(v.note).slice(0,200):"",phone:v.phone?String(v.phone).replace(/[^\d+ .()-]/g,"").slice(0,25):"",photo:validPhoto(v.photo),memories:normMemories(v.memories),group:GROUPS[v.group]?v.group:"autre",gifts,example:!!v.example};
 }
 function validPhoto(p){return typeof p==="string"&&p.length<400000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p)?p:""}
 const REMIND_OK=[0,1,3,7,14,30];
@@ -791,6 +837,10 @@ function normReminds(v){
   if(Array.isArray(v.reminds))return [...new Set(v.reminds.map(Number).filter(n=>REMIND_OK.includes(n)))].sort((a,b)=>a-b);
   const r=+(v.remind??7);if(r<0)return [];
   return [...new Set([0,1,REMIND_OK.includes(r)?r:7])].sort((a,b)=>a-b); // anciennes fiches : jour J + veille + délai choisi
+}
+function normMemories(a){
+  if(!Array.isArray(a))return [];
+  return a.filter(m=>m&&+m.y>=1900&&+m.y<=2100).slice(0,40).map(m=>({id:String(m.id||("m"+m.y+Math.random().toString(36).slice(2,6))).replace(/[^\w-]/g,"").slice(0,20),y:+m.y,gift:m.gift?String(m.gift).slice(0,120):"",note:m.note?String(m.note).slice(0,500):"",photo:validPhoto(m.photo)})).sort((a,b)=>b.y-a.y);
 }
 function passGroup(x){return !groupFilter||gKey(x)===groupFilter}
 
@@ -851,7 +901,7 @@ function render(){
   $("exportAll").hidden=!(downloads&&items.length);
   $("exportJson").hidden=!(downloads&&items.some(x=>!x.example));
   $("importBtn").hidden=!store;$("vcfBtn").hidden=!store;
-  if(sheetId){renderGifts();const si=curSheetItem();if(si)renderSheetPhoto(si)}
+  if(sheetId){renderGifts();const si=curSheetItem();if(si){renderSheetPhoto(si);if(!$("sheetMem").hidden)renderMemories(si)}}
   const L=$("list");
   if(!items.length){L.innerHTML=`<div class="empty">Aucun anniversaire enregistré.<br>Utilisez le formulaire ci-dessus pour ajouter le premier.</div>`;return}
   if(!shown.length){L.innerHTML=`<div class="empty">${q?`Aucun résultat pour « ${esc(q)} ».`:"Personne dans ce groupe."}</div>`;return}
@@ -1410,7 +1460,7 @@ $("form").addEventListener("submit",async e=>{
   if(year!=null&&(year<1900||year>new Date().getFullYear())){msg.textContent="L'année doit être entre 1900 et cette année.";$("f-date").focus();return}
   if(year!=null&&month===2&&day===29&&!isLeap(year)){msg.textContent=`${year} n'est pas une année bissextile.`;return}
   if(!editingId&&!premium&&items.filter(x=>!x.example).length>=FREE_LIMIT){paywall(`La version gratuite est limitée à ${FREE_LIMIT} anniversaires. Passe à Premium pour en ajouter autant que tu veux.`);return}
-  const it={id:editingId||("b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,day,month,year,reminds:[...formReminds],remind:formReminds.length?Math.max(...formReminds):-1,note:$("f-note").value.trim(),phone:$("f-phone").value.trim(),group:$("f-group").value,gifts:(items.find(x=>x.id===editingId)||{}).gifts||[],photo:formPhoto!==null?formPhoto:((items.find(x=>x.id===editingId)||{}).photo||"")};
+  const it={id:editingId||("b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,day,month,year,reminds:[...formReminds],remind:formReminds.length?Math.max(...formReminds):-1,note:$("f-note").value.trim(),phone:$("f-phone").value.trim(),group:$("f-group").value,gifts:(items.find(x=>x.id===editingId)||{}).gifts||[],memories:(items.find(x=>x.id===editingId)||{}).memories||[],photo:formPhoto!==null?formPhoto:((items.find(x=>x.id===editingId)||{}).photo||"")};
   const wasEdit=!!editingId;
   // Ouvre Google Agenda tout de suite (pendant le clic, sinon le navigateur bloque la fenêtre)
   if($("f-gcal").checked&&!wasEdit)openExternal(gcalUrl(it));
@@ -1439,7 +1489,7 @@ $("search").addEventListener("input",render);
 $("clearExamples").onclick=async()=>{for(const x of items.filter(x=>x.example)){try{await store.remove(x.id)}catch{}}toast("Exemples supprimés")};
 $("exportAll").onclick=()=>saveIcs(items,"anniversaires.ics");
 $("exportJson").onclick=async()=>{
-  const data=items.filter(x=>!x.example).map(({id,name,day,month,year,remind,reminds,note,phone,photo,group,gifts})=>({id,name,day,month,year,remind,reminds,note,phone,photo,group,gifts}));
+  const data=items.filter(x=>!x.example).map(({id,name,day,month,year,remind,reminds,note,phone,photo,group,gifts,memories})=>({id,name,day,month,year,remind,reminds,note,phone,photo,group,gifts,memories}));
   try{await downloads.save({filename:"anniversaires.json",data:new Blob([JSON.stringify(data,null,2)],{type:"application/json"})});toast(localMode?"Sauvegardé. Déposez ce fichier sur GitHub pour les notifications.":"Sauvegarde enregistrée")}
   catch(e){if(e&&e.code!=="dismissed"&&e.code!=="declined")toast("Téléchargement impossible")}
 };
@@ -1536,12 +1586,69 @@ async function renderEphem(it){
   }catch{if(tok===ephemToken)$("ephBirths").innerHTML=`<p class="eph-src">Impossible de charger cette liste ici.</p>`}
 }
 function setSheetTab(t){
-  $("stMain").setAttribute("aria-selected",String(t==="main"));$("stEphem").setAttribute("aria-selected",String(t==="ephem"));
-  $("sheetMain").hidden=t!=="main";$("sheetEphem").hidden=t!=="ephem";
+  $("stMain").setAttribute("aria-selected",String(t==="main"));$("stEphem").setAttribute("aria-selected",String(t==="ephem"));$("stMem").setAttribute("aria-selected",String(t==="mem"));
+  $("sheetMain").hidden=t!=="main";$("sheetEphem").hidden=t!=="ephem";$("sheetMem").hidden=t!=="mem";
   if(t==="ephem"){const it=curSheetItem();if(it)renderEphem(it)}
+  if(t==="mem"){const it=curSheetItem();if(it)openMemories(it)}
   try{document.querySelector(".sheet").scrollTop=0}catch{}
 }
 $("stMain").onclick=()=>setSheetTab("main");$("stEphem").onclick=()=>{if(needPremium("L'éphéméride du jour de naissance fait partie de Premium."))setSheetTab("ephem")};
+
+// ----- Souvenirs : un souvenir par anniversaire passé -----
+let memPhoto="", memDel=null;
+function shrinkWide(file,max=640){
+  return new Promise((ok,ko)=>{const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{try{const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement("canvas");
+      c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);ok(c.toDataURL("image/jpeg",.72))}catch(e){ko(e)}};
+    img.onerror=()=>{URL.revokeObjectURL(url);ko(new Error("image"))};img.src=url});
+}
+function lastBirthdayYear(it){const t=startOfToday();const o=occurrence(it,t.getFullYear());return o<=t?t.getFullYear():t.getFullYear()-1}
+function openMemories(it){
+  memPhoto="";memDel=null;$("m-prev").hidden=true;$("m-photoDel").hidden=true;$("m-msg").textContent="";
+  $("m-year").value=lastBirthdayYear(it);$("m-gift").value="";$("m-note").value="";
+  $("m-gifts").innerHTML=(it.gifts||[]).filter(g=>g.done).map(g=>`<option value="${esc(g.t)}">`).join("");
+  renderMemories(it);
+}
+function renderMemories(it){
+  const p=it.name.replace(/\s*\(exemple\)\s*/i,"").split(" ")[0];
+  const list=it.memories||[];
+  $("memIntro").textContent=list.length?`${list.length} souvenir${list.length>1?"s":""} des anniversaires de ${p}, année après année.`:`Garde un souvenir de chaque anniversaire de ${p} : une photo, le cadeau offert, un moment.`;
+  $("memList").innerHTML=list.length?list.map(m=>{
+    const age=it.year?m.y-it.year:null;
+    return `<article class="mem">${m.photo?`<img src="${esc(m.photo)}" alt="Souvenir ${m.y}">`:""}<div class="mem-body">
+      <div class="mem-head"><b>${m.y}</b>${age!=null&&age>=0?`<span>${age} ans</span>`:""}
+        ${memDel===m.id?`<button type="button" class="danger small" data-mdel-ok="${esc(m.id)}">Supprimer ?</button><button type="button" class="ghost small" data-mdel-no>Non</button>`:`<button type="button" class="ghost small" data-mdel="${esc(m.id)}" aria-label="Supprimer le souvenir ${m.y}">🗑️</button>`}</div>
+      ${m.gift?`<p>🎁 ${esc(m.gift)}</p>`:""}${m.note?`<p>💭 ${esc(m.note)}</p>`:""}</div></article>`}).join(""):`<div class="mem-empty">📸 Aucun souvenir pour l'instant.</div>`;
+}
+async function saveMemories(it,memories){
+  const next={...it,memories:normMemories(memories)};
+  if(JSON.stringify(next).length>240000){$("m-msg").textContent="Trop de photos pour cette personne : retire un souvenir avec photo avant d'en ajouter.";return false}
+  try{await store.save(next);return true}catch(e){$("m-msg").textContent=e&&e.code==="quota_exceeded"?"Plus de place pour enregistrer ce souvenir.":"Enregistrement impossible, réessaie.";return false}
+}
+const memPhotoOk=()=>needPremium("Les souvenirs font partie de Premium.");
+$("m-shoot").onclick=()=>{if(memPhotoOk())$("m-cam").click()};$("m-pick").onclick=()=>{if(memPhotoOk())$("m-file").click()};
+$("m-photoDel").onclick=()=>{memPhoto="";$("m-prev").hidden=true;$("m-photoDel").hidden=true};
+const onMemPhoto=async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  $("m-msg").textContent="Préparation de la photo…";
+  try{memPhoto=validPhoto(await shrinkWide(f));if(!memPhoto)throw 0;$("m-prev").src=memPhoto;$("m-prev").hidden=false;$("m-photoDel").hidden=false;$("m-msg").textContent=""}
+  catch{memPhoto="";$("m-msg").textContent="Impossible d'utiliser cette image."}};
+$("m-cam").addEventListener("change",onMemPhoto);$("m-file").addEventListener("change",onMemPhoto);
+$("memForm").addEventListener("submit",async e=>{
+  e.preventDefault();const it=curSheetItem();if(!it||!memPhotoOk())return;
+  const y=+$("m-year").value, gift=$("m-gift").value.trim(), note=$("m-note").value.trim();
+  if(!(y>=1900&&y<=new Date().getFullYear())){$("m-msg").textContent="Indique une année entre 1900 et cette année.";$("m-year").focus();return}
+  if(!gift&&!note&&!memPhoto){$("m-msg").textContent="Ajoute au moins une photo, un cadeau ou un souvenir.";return}
+  const m={id:"m"+Date.now().toString(36),y,gift,note,photo:memPhoto};
+  if(await saveMemories(it,[...(it.memories||[]),m])){toast("📸 Souvenir enregistré");const cur=curSheetItem();if(cur)openMemories(cur)}
+});
+$("memList").addEventListener("click",async e=>{
+  const it=curSheetItem();if(!it)return;
+  const d=e.target.closest("[data-mdel]");if(d){memDel=d.dataset.mdel;renderMemories(it);return}
+  if(e.target.closest("[data-mdel-no]")){memDel=null;renderMemories(it);return}
+  const ok=e.target.closest("[data-mdel-ok]");if(ok){const id=ok.dataset.mdelOk;memDel=null;if(await saveMemories(it,(it.memories||[]).filter(m=>m.id!==id)))toast("Souvenir supprimé")}
+});
+$("stMem").onclick=()=>{if(needPremium("Les souvenirs de chaque anniversaire font partie de Premium."))setSheetTab("mem")};
 
 // ----- Fiche : idées cadeaux et message -----
 function giftCount(x){const n=(x.gifts||[]).filter(g=>!g.done).length;return n?` (${n})`:""}
@@ -1835,7 +1942,7 @@ function useLocal(reason){
   localMode=true;
   const KEY="mes-anniversaires-v1";
   try{items=(JSON.parse(localStorage.getItem(KEY)||"[]")||[]).map(v=>normalize(v,v&&v.id)).filter(Boolean)}catch{items=[]}
-  const syncAndroid=()=>{try{if(window.AndroidBridge&&AndroidBridge.syncBirthdays)AndroidBridge.syncBirthdays(JSON.stringify(items.map(({photo,...r})=>r)))}catch{}};
+  const syncAndroid=()=>{try{if(window.AndroidBridge&&AndroidBridge.syncBirthdays)AndroidBridge.syncBirthdays(JSON.stringify(items.map(({photo,memories,...r})=>r)))}catch{}};
   const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch{}syncAndroid()};
   syncAndroid();
   store={async save(it){const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=it;else items.push(it);persist();render()},
