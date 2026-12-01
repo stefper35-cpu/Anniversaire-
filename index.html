@@ -560,13 +560,13 @@ input,select,textarea{border-radius:12px}
 <div class="sheet-bg" id="sheetBg" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-head">
-      <div style="display:flex;gap:12px;align-items:center;min-width:0"><button type="button" class="avatar-btn" id="photoBtn" aria-label="Ajouter ou changer la photo"><span class="avatar big" id="sheetAvatar"></span><span class="cam" aria-hidden="true">📷</span></button><input type="file" id="photoFile" accept="image/*" hidden><div style="min-width:0"><div class="eyebrow" id="sheetSub"></div><h2 id="sheetTitle"></h2></div></div>
+      <div style="display:flex;gap:12px;align-items:center;min-width:0"><button type="button" class="avatar-btn" id="photoBtn" aria-label="Ajouter ou changer la photo"><span class="avatar big" id="sheetAvatar"></span><span class="cam" aria-hidden="true">📷</span></button><input type="file" id="photoFile" accept="image/*" hidden><input type="file" id="photoCam" accept="image/*" capture="user" hidden><div style="min-width:0"><div class="eyebrow" id="sheetSub"></div><h2 id="sheetTitle"></h2></div></div>
       <button type="button" class="ghost small" id="sheetClose">Fermer</button>
     </div>
     <section aria-labelledby="factsTitle">
       <h3 id="factsTitle">En bref</h3>
       <ul class="facts" id="facts"></ul>
-      <div class="msg-tools"><button type="button" class="ghost small" id="photoAdd">📷 Ajouter une photo</button><button type="button" class="ghost small" id="photoDel" hidden>Retirer la photo</button><span class="status" id="photoStatus"></span></div>
+      <div class="msg-tools"><button type="button" class="primary small" id="photoShoot">📸 Prendre une photo</button><button type="button" class="ghost small" id="photoAdd">🖼️ Choisir dans la galerie</button><button type="button" class="ghost small" id="photoDel" hidden>Retirer la photo</button><span class="status" id="photoStatus"></span></div>
       <div class="msg-tools"><a class="btnlink gcal" id="gcalLink" href="#" target="_blank" rel="noopener">Ajouter à Google Agenda</a></div>
     </section>
     <section aria-labelledby="giftsTitle">
@@ -1198,7 +1198,7 @@ $("importFile").addEventListener("change",async e=>{
 function renderSheetPhoto(it){
   const a=$("sheetAvatar");a.style.setProperty("--gc",`var(--g-${gKey(it)})`);
   if(it.photo){a.innerHTML=`<img src="${esc(it.photo)}" alt="Photo de ${esc(it.name)}">`}else{a.textContent=initials(it.name)}
-  $("photoAdd").textContent=it.photo?"📷 Changer la photo":"📷 Ajouter une photo";$("photoDel").hidden=!it.photo;$("photoStatus").textContent="";
+  $("photoShoot").textContent=it.photo?"📸 Reprendre une photo":"📸 Prendre une photo";$("photoDel").hidden=!it.photo;$("photoStatus").textContent="";
 }
 function shrinkPhoto(file){
   return new Promise((ok,ko)=>{
@@ -1213,12 +1213,14 @@ function shrinkPhoto(file){
 }
 const pickPhoto=()=>$("photoFile").click();
 $("photoBtn").onclick=pickPhoto;$("photoAdd").onclick=pickPhoto;
-$("photoFile").addEventListener("change",async e=>{
+$("photoShoot").onclick=()=>$("photoCam").click();
+const onPhoto=async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";const it=curSheetItem();if(!f||!it)return;
   $("photoStatus").textContent="Préparation de la photo…";
   try{const photo=validPhoto(await shrinkPhoto(f));if(!photo)throw 0;await store.save({...it,photo});$("photoStatus").textContent="";toast("Photo ajoutée 📸")}
   catch(err){$("photoStatus").textContent=err&&err.code==="quota_exceeded"?"Plus de place pour cette photo.":"Impossible d'utiliser cette image, essaie une autre photo."}
-});
+};
+$("photoFile").addEventListener("change",onPhoto);$("photoCam").addEventListener("change",onPhoto);
 $("photoDel").onclick=async()=>{const it=curSheetItem();if(!it)return;try{await store.save({...it,photo:""});toast("Photo retirée")}catch{toast("Impossible de retirer la photo")}};
 
 // ----- Fiche : idées cadeaux et message -----

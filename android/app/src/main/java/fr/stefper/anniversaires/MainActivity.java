@@ -27,13 +27,18 @@ import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import java.io.File;
 import java.io.OutputStream;
+
+import androidx.core.content.FileProvider;
 
 public class MainActivity extends Activity {
 
     private static final String START_URL = "https://appassets.androidplatform.net/assets/index.html";
     private static final int REQ_FILE = 41;
     private static final int REQ_NOTIF = 42;
+    private static final int REQ_CAMERA = 43;
+    private Uri cameraUri;
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
@@ -85,6 +90,22 @@ public class MainActivity extends Activity {
                     i.addCategory(Intent.CATEGORY_OPENABLE);
                     String[] acc = params.getAcceptTypes();
                     boolean img = acc != null && acc.length > 0 && acc[0] != null && acc[0].startsWith("image");
+                    if (img && params.isCaptureEnabled()) {
+                        // Ouvre directement l'appareil photo
+                        try {
+                            File dir = new File(getCacheDir(), "photos");
+                            dir.mkdirs();
+                            File f = new File(dir, "photo_" + System.currentTimeMillis() + ".jpg");
+                            cameraUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                            cam.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+                            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivityForResult(cam, REQ_CAMERA);
+                            return true;
+                        } catch (Exception e) {
+                            cameraUri = null; // pas d'appareil photo : on ouvre la galerie
+                        }
+                    }
                     i.setType(img ? "image/*" : "*/*");
                     startActivityForResult(Intent.createChooser(i, img ? "Choisir une photo" : "Choisir un fichier"), REQ_FILE);
                 } catch (Exception e) {
@@ -112,6 +133,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_CAMERA && fileCallback != null) {
+            fileCallback.onReceiveValue(resultCode == RESULT_OK && cameraUri != null ? new Uri[]{cameraUri} : null);
+            fileCallback = null;
+            return;
+        }
         if (requestCode == REQ_FILE && fileCallback != null) {
             Uri[] result = null;
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
