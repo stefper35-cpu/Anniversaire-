@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace 'fr.stefper.anniversaires'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'fr.stefper.anniversaires'
         minSdk 29
-        targetSdk 34
+        targetSdk 36
         def run = System.getenv('GITHUB_RUN_NUMBER') ?: '1'
         versionCode = Integer.parseInt(run)
         versionName = "1.0." + run

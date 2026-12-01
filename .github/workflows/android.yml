@@ -21,7 +21,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.13"
 
       - name: Copier la page dans l'application
         run: |
@@ -29,15 +29,19 @@ jobs:
           cp index.html manifest.webmanifest icon.svg icon-192.png icon-512.png apple-touch-icon.png favicon-32.png android/app/src/main/assets/
 
       - name: Construire l'APK
-        run: gradle -p android assembleRelease --no-daemon --stacktrace
+        run: gradle -p android assembleRelease bundleRelease --no-daemon --stacktrace
 
       - name: Renommer
-        run: cp android/app/build/outputs/apk/release/app-release.apk Anniversaires.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Anniversaires.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab Anniversaires.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: Anniversaires-apk
-          path: Anniversaires.apk
+          path: |
+            Anniversaires.apk
+            Anniversaires.aab
 
       - name: Publier la version
         uses: softprops/action-gh-release@v2
@@ -45,5 +49,7 @@ jobs:
           tag_name: android-${{ github.run_number }}
           name: Anniversaires Android ${{ github.run_number }}
           body: Télécharge Anniversaires.apk ci-dessous et ouvre-le sur ton téléphone Android pour l'installer ou le mettre à jour.
-          files: Anniversaires.apk
+          files: |
+            Anniversaires.apk
+            Anniversaires.aab
           make_latest: true
