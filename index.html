@@ -196,6 +196,11 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .facts li b{font-weight:600;overflow-wrap:anywhere}
 a.btnlink{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-radius:999px;padding:5px 11px;font-size:.82rem;font-weight:600;border:1px solid var(--line);color:var(--ink)}
 .phone-show{font-variant-numeric:tabular-nums;user-select:all}
+.ios-install{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--r);background:var(--surface);border:1px solid var(--accent)}
+.ios-install img{border-radius:10px;flex:none}
+.ios-install p{margin:0;font-size:.88rem;min-width:0}
+.ios-install button{flex:none}
+.share-ic{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .filled{animation:none;box-shadow:0 0 0 2px var(--candle)}
 @media (prefers-reduced-motion:no-preference){.mic.listening .dot{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.3}}}
 @media (max-width:480px){.row{grid-template-columns:44px minmax(0,1fr)}.right{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.right .acts{justify-content:flex-start}}
@@ -212,6 +217,13 @@ a.btnlink{display:inline-flex;align-items:center;gap:6px;text-decoration:none;bo
     </div>
     <div class="today-line" id="todayLine"></div>
   </header>
+
+  <div class="ios-install" id="iosInstall" hidden>
+    <img src="apple-touch-icon.png" alt="" width="44" height="44">
+    <p><strong>Installer l'application sur ton iPhone</strong><br>
+    Touche <svg class="share-ic" viewBox="0 0 24 24" aria-label="Partager"><path d="M12 15V3m0 0L8 7m4-4l4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> Partager en bas de Safari, puis « Sur l'écran d'accueil ».</p>
+    <button type="button" class="ghost small" id="iosClose" aria-label="Masquer">OK</button>
+  </div>
 
   <section aria-labelledby="alertsTitle">
     <div class="eyebrow" id="alertsTitle" style="margin-bottom:8px">Alertes</div>
@@ -954,6 +966,16 @@ async function init(){
   },err=>{clearTimeout(timer);if(err.code==="revoked"||err.code==="not_granted"){useLocal()}else setStatus("Données inaccessibles pour le moment")});
 }
 init();
+// Aide à l'installation sur iPhone (site seulement, pas dans Claude)
+(()=>{try{
+  if(window.claude||window.AndroidBridge)return;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+  let hidden=false;try{hidden=localStorage.getItem("anniv-ios-ok")==="1"}catch{}
+  if(ios&&!standalone&&!hidden)$("iosInstall").hidden=false;
+  $("iosClose").onclick=()=>{$("iosInstall").hidden=true;try{localStorage.setItem("anniv-ios-ok","1")}catch{}};
+  if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}catch{}})();
 // Recalcule les alertes à minuit et quand on revient sur la page
 setInterval(render,60*60*1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
