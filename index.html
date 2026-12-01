@@ -317,6 +317,8 @@ input,select,textarea{border-radius:12px}
 .empty{border-radius:18px;background:color-mix(in srgb,var(--surface) 70%,transparent)}
 .empty::before{content:"🎈";display:block;font-size:2.4rem;margin-bottom:6px}
 .toast{background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff;font-weight:600;box-shadow:0 8px 24px color-mix(in srgb,var(--pink) 40%,transparent)}
+.saint-day{margin:-14px 0 0;font-size:.95rem;color:var(--muted)}
+.saint-day b{color:var(--ink);font-family:var(--font-display);font-weight:600;font-size:1.05rem}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 </style>
 </head>
@@ -331,6 +333,7 @@ input,select,textarea{border-radius:12px}
     <div class="today-line" id="todayLine"></div>
   </header>
   <div class="bunting" aria-hidden="true"></div>
+  <p class="saint-day" id="saintDay"></p>
   <p class="greeting" id="greeting"></p>
 
   <div class="ios-install" id="iosInstall" hidden>
@@ -602,7 +605,7 @@ function render(){
   }
   if(due.length) document.title=`(${due.length}) Mes anniversaires`; else document.title="Mes anniversaires";
 
-  renderCal();renderYear();if(typeof greet==="function")greet();
+  renderCal();renderYear();renderSaint();if(typeof greet==="function")greet();
   // Liste
   const q=$("search").value.trim().toLowerCase();
   const shown=enriched.filter(x=>passGroup(x)).filter(x=>!q||x.name.toLowerCase().includes(q)||(x.note||"").toLowerCase().includes(q));
@@ -664,6 +667,9 @@ const ZODIAC=[["Capricorne",20],["Verseau",19],["Poissons",20],["Bélier",20],["
 function zodiac(day,month){const [name,last]=ZODIAC[month-1];return day<=last?name:ZODIAC[month][0]}
 function factsFor(it){
   const n=nextInfo(it), f=[["Signe",zodiac(it.day,it.month)]];
+  const nd=nameDay(it.name);
+  if(nd){const t=startOfToday();let d=new Date(t.getFullYear(),nd.m-1,nd.d);if(d<t)d=new Date(t.getFullYear()+1,nd.m-1,nd.d);const dd=Math.round((d-t)/86400000);
+    f.unshift(["Fête du prénom",`${nd.d===1?"1er":nd.d} ${MONTHS[nd.m-1]}${dd===0?" (aujourd'hui !)":dd<=30?` (dans ${dd} j)`:""}`])}
   const nextDate=n.occ.toLocaleDateString("fr-FR",{weekday:"long"});
   f.push(["Prochain anniversaire","un "+nextDate]);
   if(it.year){
@@ -741,6 +747,26 @@ $("vcfFile").addEventListener("change",async e=>{
   }
   toast(n?`${n} anniversaire${n>1?"s":""} importé${n>1?"s":""}`:"Tous ces anniversaires sont déjà enregistrés.");
 });
+
+const SAINTS=[["Jour de l'an", "Basile", "Geneviève", "Odilon", "Édouard", "Mélaine;Balthazar,Melchior,Tiffany", "Raymond;Cédric,Virginie,Aldric", "Lucien", "Alix", "Guillaume", "Paulin;Hortense,Pauline", "Tatiana", "Yvette;Hilaire", "Nina", "Rémi;Rachel", "Marcel", "Roseline", "Prisca;Gwendal", "Marius", "Sébastien;Fabien", "Agnès", "Vincent", "Barnard", "François de Sales", "Conversion de Paul", "Paule;Timothée", "Angèle", "Thomas d'Aquin;Manfred", "Gildas", "Martine;Jacinthe", "Marcelle"], ["Ella;Siméon", "Présentation du Seigneur;Théophane", "Blaise;Oscar,Nelson", "Véronique", "Agathe", "Gaston;Dorothée", "Eugénie", "Jacqueline", "Apolline", "Arnaud", "Notre-Dame de Lourdes", "Félix", "Béatrice", "Valentin", "Claude;Jordan,Georgina", "Julienne;Lucile,Onésime", "Alexis", "Bernadette", "Gabin", "Aimée", "Damien", "Isabelle", "Lazare", "Modeste", "Roméo", "Nestor", "Honorine;Léandre", "Romain", "Auguste"], ["Aubin;Albin,Jonathan", "Charles le Bon", "Guénolé;Marin", "Casimir", "Olive;Olivia", "Colette", "Félicité;Nathan,Félicie", "Jean de Dieu", "Françoise", "Vivien", "Rosine", "Justine;Pol", "Rodrigue", "Mathilde", "Louise", "Bénédicte", "Patrice;Patrick", "Cyrille", "Joseph", "Herbert", "Clémence;Axelle", "Léa", "Victorien;Rébecca", "Catherine de Suède;Karine", "Annonciation;Humbert", "Larissa", "Habib", "Gontran", "Gwladys;Gladys", "Amédée", "Benjamin"], ["Hugues;Valéry", "Sandrine", "Richard", "Isidore", "Irène", "Marcellin", "Jean-Baptiste de la Salle;Clotaire", "Julie", "Gautier", "Fulbert", "Stanislas", "Jules", "Ida", "Maxime;Ludivine", "Paterne;César", "Benoît-Joseph", "Anicet", "Parfait", "Emma", "Odette;Théotime", "Anselme", "Alexandre", "Georges", "Fidèle", "Marc", "Alida", "Zita", "Valérie", "Catherine de Sienne", "Robert"], ["Joseph artisan;Jérémie,Brieuc,Florine,Tamara", "Boris;Zoé", "Philippe et Jacques;Ewen", "Sylvain;Florian", "Judith", "Prudence;Marien", "Gisèle;Domitille", "Désiré", "Pacôme", "Solange", "Estelle;Mayeul", "Achille", "Rolande;Maël,Orlane", "Matthias;Aglaé", "Denise", "Honoré;Brendan", "Pascal", "Éric", "Yves;Erwan,Célestin", "Bernardin", "Constantin", "Émile;Rita,Quitterie", "Didier", "Donatien", "Sophie", "Bérenger", "Augustin de Cantorbéry", "Germain", "Aymar;Géraldine,Maximin", "Ferdinand;Jeanne,Lorraine", "Pétronille"], ["Justin;Ronan", "Blandine", "Kévin", "Clotilde", "Igor", "Norbert", "Gilbert", "Médard", "Diane", "Landry", "Barnabé", "Guy", "Antoine de Padoue", "Élisée;Valère", "Germaine", "Jean-François Régis;Régis", "Hervé", "Léonce", "Romuald;Gervais", "Silvère", "Rodolphe", "Alban", "Audrey", "Jean-Baptiste", "Prosper;Éléonore,Aliénor,Salomon", "Anthelme", "Fernand", "Irénée", "Pierre et Paul", "Martial;Adolphe"], ["Thierry;Esther,Aaron", "Martinien", "Thomas", "Florent", "Antoine", "Mariette;Nolwenn", "Raoul", "Thibaut;Kilian,Edgar,Priscilla", "Amandine;Marianne,Hermine", "Ulrich", "Benoît;Olga,Yolande", "Olivier;Jason", "Henri et Joël;Eugène,Enzo", "Camille", "Donald;Vladimir", "Elvire", "Charlotte;Arlette,Marcelline", "Frédéric", "Arsène;Micheline", "Marina;Élie", "Victor;Térence", "Marie-Madeleine;Madeleine", "Brigitte", "Christine;Ségolène", "Jacques;Valentine", "Anne et Joachim;Hannah", "Nathalie;Aurèle", "Samson", "Marthe;Béatrix", "Juliette", "Ignace de Loyola"], ["Alphonse", "Julien Eymard", "Lydie", "Jean-Marie Vianney", "Abel", "Transfiguration", "Gaétan", "Dominique", "Amour", "Laurent", "Claire;Suzanne,Gilberte", "Clarisse", "Hippolyte", "Evrard", "Marie;Alfred", "Armel;Roch", "Hyacinthe", "Hélène;Laetitia", "Jean Eudes", "Bernard;Samuel", "Christophe;Grâce,Ombeline", "Fabrice", "Rose de Lima", "Barthélemy", "Louis", "Natacha", "Monique", "Augustin;Elouan", "Sabine;Médéric", "Fiacre", "Aristide"], ["Gilles;Josué", "Ingrid", "Grégoire", "Rosalie;Iris,Moïse", "Raïssa", "Bertrand;Eva", "Reine", "Nativité de Marie;Adrien", "Alain;Omer", "Inès", "Adelphe;Glenn,Vinciane", "Apollinaire", "Aimé", "Croix glorieuse", "Roland;Dolorès", "Édith", "Renaud;Lambert,Hildegarde", "Nadège;Véra", "Émilie", "Davy", "Matthieu;Déborah,Mélissa,Jonas", "Maurice", "Constant;Faustine", "Thècle", "Hermann", "Côme et Damien", "Vincent de Paul", "Venceslas", "Michel, Gabriel et Raphaël;Michel,Gabriel,Raphaël", "Jérôme"], ["Thérèse de l'Enfant-Jésus;Muriel,Mélodie,Ariel", "Léger;Ruth", "Gérard;Sibylle", "François d'Assise;Sarah,Bérénice,Aure,Franck", "Fleur;Capucine,Placide", "Bruno", "Serge;Gustave", "Pélagie;Thaïs", "Denis", "Ghislain;Virgile", "Firmin", "Wilfried;Edwin,Séraphin", "Géraud", "Juste;Céleste,Gwendoline", "Thérèse d'Avila;Thérèse", "Edwige", "Baudouin;Solène", "Luc", "René;Cléo", "Adeline;Aline", "Céline;Ursule", "Élodie;Salomé", "Jean de Capistran", "Florentin", "Crépin", "Dimitri", "Émeline", "Simon et Jude;Simon,Jude", "Narcisse", "Bienvenue;Maëva", "Quentin"], ["Toussaint", "Défunts", "Hubert;Gwenaël", "Charles;Aymeric", "Sylvie;Zacharie", "Bertille;Léonard", "Carine", "Geoffroy;Dora", "Théodore;Mathurin", "Léon;Noé", "Martin;Vérane", "Christian", "Brice", "Sidoine", "Albert;Arthur,Léopold,Malo,Victoire", "Marguerite;Gertrude,Mégane", "Élisabeth;Élise,Hilda", "Aude", "Tanguy", "Edmond;Octave", "Présentation de Marie", "Cécile", "Clément", "Flora", "Catherine", "Delphine", "Séverin", "Jacques de la Marche", "Saturnin", "André;Tugdual"], ["Florence", "Viviane", "François-Xavier;Xavier", "Barbara", "Gérald", "Nicolas", "Ambroise", "Immaculée Conception", "Pierre Fourier", "Romaric", "Daniel", "Jeanne-Françoise de Chantal;Chantal", "Lucie;Jocelyn", "Odile", "Ninon", "Alice", "Gaël;Judicaël,Olympe,Adélaïde", "Gatien;Briac", "Urbain", "Théophile;Isaac,Jacob", "Pierre Canisius", "Françoise-Xavière;Gratien", "Armand", "Adèle", "Noël;Emmanuel,Manuel", "Étienne", "Jean;Fabiola", "Innocents;Gaspard", "David", "Roger", "Sylvestre;Colombe"]];
+// ----- Saint du jour et fête des prénoms -----
+function saintOf(m,d){const r=(SAINTS[m-1]||[])[d-1]||"";const i=r.indexOf(";");return {main:i<0?r:r.slice(0,i),extra:i<0?[]:r.slice(i+1).split(",")}}
+const SAINT_IDX=(()=>{const idx={},put=(n,m,d)=>{const k=deaccent(n.trim().toLowerCase());if(k&&!(k in idx))idx[k]={m,d}};
+  SAINTS.forEach((mo,mi)=>mo.forEach((r,di)=>{const s=saintOf(mi+1,di+1);s.extra.forEach(n=>put(n,mi+1,di+1));s.main.split(/ et |, /).forEach(n=>{if(!/\s/.test(n.trim()))put(n,mi+1,di+1)})}));
+  SAINTS.forEach((mo,mi)=>mo.forEach((r,di)=>{const s=saintOf(mi+1,di+1);const w=s.main.split(/\s/)[0];if(/^[A-ZÉÈ]/.test(w))put(w,mi+1,di+1)}));
+  return idx})();
+function nameDay(name){
+  const first=deaccent(String(name).replace(/\(.*?\)/g,"").trim().split(/\s+/)[0]||"").toLowerCase();
+  return SAINT_IDX[first]||SAINT_IDX[first.split("-")[0]]||null;
+}
+function renderSaint(){
+  const t=new Date(), s=saintOf(t.getMonth()+1,t.getDate());
+  let h=`🌸 Saint du jour : <b>${esc(s.main)}</b>`;
+  if(s.extra.length)h+=` <span>· on fête aussi ${esc(s.extra.slice(0,4).join(", "))}</span>`;
+  const mine=items.filter(it=>!it.example&&(()=>{const nd=nameDay(it.name);return nd&&nd.m===t.getMonth()+1&&nd.d===t.getDate()})());
+  if(mine.length)h+=`<br>💐 Bonne fête à <b>${esc(mine.map(x=>x.name.split(" ")[0]).join(", "))}</b> aujourd'hui !`;
+  $("saintDay").innerHTML=h;
+}
 
 // ----- Fêtes et jours fériés -----
 const FCATS={
@@ -876,7 +902,8 @@ function renderCal(){
   const D=$("calDetail");
   if(!selDay){const days=Object.keys(map).length;D.innerHTML=`<p>${days?"Touchez un jour pour voir le détail.":"Aucun anniversaire ce mois-ci."}</p>`;return}
   const list=map[selDay]||[], fl=fetesOn(calY,calM+1,selDay);
-  const fh=fl.map(f=>`<p class="fete-line"><i style="--fc:${feteColor(f)}"></i><span>${esc(f.name)}${f.ferie?" · <strong>jour férié</strong>":""}${f.note?` <small>(${esc(f.note)})</small>`:""}</span></p>`).join("");
+  const st=saintOf(calM+1,selDay);
+  const fh=`<p class="fete-line"><i style="--fc:var(--pink)"></i><span>Saint du jour : <strong>${esc(st.main)}</strong>${st.extra.length?` <small>(aussi ${esc(st.extra.join(", "))})</small>`:""}</span></p>`+fl.map(f=>`<p class="fete-line"><i style="--fc:${feteColor(f)}"></i><span>${esc(f.name)}${f.ferie?" · <strong>jour férié</strong>":""}${f.note?` <small>(${esc(f.note)})</small>`:""}</span></p>`).join("");
   const dateTxt=new Date(calY,calM,selDay).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   D.innerHTML=`<h3>${esc(dateTxt.charAt(0).toUpperCase()+dateTxt.slice(1))}</h3>`+(list.length?list.map(x=>`<div class="row" data-id="${esc(x.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div class="who"><div class="name">${esc(x.name)}${gChip(x)}${x.example?'<span class="chip">exemple</span>':""}</div><div class="meta"><span>${x.age!=null?esc(`${x.age} ans`):"âge inconnu"}</span><span>Rappel ${esc(remindLabel(x.remind))}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}</div><div class="acts"><button class="ghost small" data-act="sheet">Cadeaux · message${giftCount(x)}</button><button class="ghost small" data-act="edit">Modifier</button></div></div>`).join(""):(fl.length?"":`<p>Aucun anniversaire ce jour-là.</p>`))+fh;
 }
