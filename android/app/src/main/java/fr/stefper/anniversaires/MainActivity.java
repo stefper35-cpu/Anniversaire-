@@ -83,8 +83,10 @@ public class MainActivity extends Activity {
                 try {
                     Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                     i.addCategory(Intent.CATEGORY_OPENABLE);
-                    i.setType("*/*");
-                    startActivityForResult(Intent.createChooser(i, "Choisir la sauvegarde"), REQ_FILE);
+                    String[] acc = params.getAcceptTypes();
+                    boolean img = acc != null && acc.length > 0 && acc[0] != null && acc[0].startsWith("image");
+                    i.setType(img ? "image/*" : "*/*");
+                    startActivityForResult(Intent.createChooser(i, img ? "Choisir une photo" : "Choisir un fichier"), REQ_FILE);
                 } catch (Exception e) {
                     fileCallback = null;
                     return false;
