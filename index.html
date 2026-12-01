@@ -61,6 +61,9 @@ form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:500;color:var(--muted);min-width:0}
 input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-width:0}
 textarea{resize:vertical;min-height:44px}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500;margin-top:-6px}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+#f-date{min-height:42px}
 .date-hint{font-size:.8rem;font-weight:500;color:var(--muted)}
 .date-hint.ok{color:var(--accent)}
 .form-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
@@ -202,9 +205,10 @@ textarea{resize:vertical;min-height:44px}
         <input id="f-name" required maxlength="80" placeholder="ex. Camille Martin" autocomplete="off">
       </label>
       <label class="full">Date de naissance
-        <input id="f-date" autocomplete="off" placeholder="ex. 12/04/1990, ou 12/04 sans l'année" aria-describedby="f-date-hint">
-        <span class="date-hint" id="f-date-hint">L'année est facultative.</span>
+        <input id="f-date" type="date" min="1900-01-01" aria-describedby="f-date-hint">
+        <span class="date-hint" id="f-date-hint">Touchez la case pour choisir la date.</span>
       </label>
+      <label class="check full"><input type="checkbox" id="f-noyear"> Je ne connais pas l'année de naissance</label>
       <label>Me prévenir
         <select id="f-remind">
           <option value="0">Le jour même</option>
@@ -473,13 +477,24 @@ function parseDateField(str){
   if(m){const day=+m[1],month=+m[2];if(month<1||month>12||day<1)return null;return {day,month,year:fullYear(m[3])}}
   return null;
 }
-function updateDateHint(){
-  const h=$("f-date-hint"), v=$("f-date").value.trim(), p=parseDateField(v);
-  if(!v){h.textContent="L'année est facultative.";h.classList.remove("ok");return}
-  if(p&&p.day<=new Date(2024,p.month,0).getDate()){h.textContent=`→ ${p.day===1?"1er":p.day} ${MONTHS[p.month-1]}${p.year?" "+p.year:" (année inconnue)"}`;h.classList.add("ok")}
-  else{h.textContent="Format attendu : 12/04/1990 ou 12/04";h.classList.remove("ok")}
+function readDateInput(){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec($("f-date").value);
+  if(!m)return null;
+  return {day:+m[3],month:+m[2],year:$("f-noyear").checked?null:+m[1]};
 }
-$("f-date").addEventListener("input",updateDateHint);
+function setDateInput(it){
+  // Sans année connue, on place la date en 2000 (bissextile, pour accepter le 29 février)
+  $("f-date").value=`${it.year||2000}-${pad2(it.month)}-${pad2(it.day)}`;
+  $("f-noyear").checked=!it.year;updateDateHint();
+}
+function updateDateHint(){
+  const h=$("f-date-hint"), p=readDateInput();
+  if(!p){h.textContent="Touchez la case pour choisir la date.";h.classList.remove("ok");return}
+  h.textContent=`→ ${p.day===1?"1er":p.day} ${MONTHS[p.month-1]}${p.year?" "+p.year:" (année inconnue)"}`;h.classList.add("ok");
+}
+$("f-date").addEventListener("input",updateDateHint);$("f-date").addEventListener("change",updateDateHint);
+$("f-noyear").addEventListener("change",updateDateHint);
+{const t=new Date();$("f-date").max=`${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`}
 
 // ----- Formulaire -----
 function resetForm(){
@@ -492,8 +507,8 @@ $("form").addEventListener("submit",async e=>{
   const name=$("f-name").value.trim();
   const msg=$("formMsg");
   if(!name){msg.textContent="Indiquez un nom.";$("f-name").focus();return}
-  const pd=parseDateField($("f-date").value);
-  if(!pd){msg.textContent="Date non reconnue. Écrivez-la comme 12/04/1990, ou 12/04 sans l'année.";$("f-date").focus();return}
+  const pd=readDateInput();
+  if(!pd){msg.textContent="Choisissez une date de naissance.";$("f-date").focus();return}
   const {day,month,year}=pd;
   const maxDay=new Date(2024,month,0).getDate();
   if(day<1||day>maxDay){msg.textContent=`Le jour doit être entre 1 et ${maxDay} pour ${MONTHS[month-1]}.`;$("f-date").focus();return}
@@ -517,7 +532,7 @@ $("list").addEventListener("click",async e=>{
   else if(act==="ics"){saveIcs([it],`anniversaire-${slug(it.name)}.ics`)}
 });
 function startEdit(it){
-    editingId=it.id;$("f-name").value=it.name;$("f-date").value=fmtDate(it);updateDateHint();
+    editingId=it.id;$("f-name").value=it.name;setDateInput(it);
     $("f-remind").value=String(it.remind??7);$("f-note").value=it.note||"";$("f-group").value=gKey(it);
     $("submitBtn").textContent="Enregistrer";$("formTitle").textContent=`Modifier ${it.name}`;$("cancelEdit").hidden=false;
     $("form").scrollIntoView({behavior:"smooth",block:"center"});$("f-name").focus({preventScroll:true});
@@ -655,7 +670,7 @@ function parseSpoken(raw){
 function applySpoken(text){
   const p=parseSpoken(text), set=(id,v)=>{const el=$(id);el.value=v;el.classList.add("filled");setTimeout(()=>el.classList.remove("filled"),2500)};
   if(p.name)set("f-name",p.name);
-  if(p.day&&p.month){set("f-date",fmtDate({day:p.day,month:p.month,year:p.year||null}));updateDateHint()}
+  if(p.day&&p.month){setDateInput({day:p.day,month:p.month,year:p.year||null});$("f-date").classList.add("filled");setTimeout(()=>$("f-date").classList.remove("filled"),2500)}
   if(p.remind!=null)set("f-remind",String(p.remind));
   if(p.note)set("f-note",p.note);
   const missing=[!p.name&&"le nom",!(p.day&&p.month)&&"la date"].filter(Boolean);
