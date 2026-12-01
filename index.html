@@ -12,24 +12,27 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Mes anniversaires</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Layout : colonne unique, bandeau d'alertes en tête, formulaire repliable, liste chronologique groupée par mois */
 :root{
-  --bg:#f5f3fa; --surface:#ffffff; --ink:#1f1830; --muted:#6b6380; --line:#e4dff0;
-  --accent:#7a2e8f; --accent-ink:#ffffff; --candle:#f2b632; --candle-soft:#fdf1d3; --today:#d6336c; --today-soft:#fde4ec;
-  --font-display:"Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --bg:#fff6fb; --surface:#ffffff; --ink:#24163a; --muted:#6f6487; --line:#f0dff0;
+  --accent:#8b2fc9; --accent-ink:#ffffff; --candle:#ffc23d; --candle-soft:#fff3cf; --today:#ff3d8b; --today-soft:#ffe3f0;
+  --pink:#ff4f9a; --sun:#ffc23d; --mint:#22c3a6; --sky:#3fa2ff; --glow:rgba(139,47,201,.16);
+  --font-display:"Fredoka", "Bricolage Grotesque", "Inter", system-ui, sans-serif;
   --font-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r:12px;
   --g-famille:#c2410c; --g-amis:#0f766e; --g-travail:#1d4ed8; --g-autre:#7a7189;
   --f-ferie:#c62828; --f-chretien:#a16207; --f-juif:#4f46e5; --f-musulman:#15803d; --f-autre:#be185d;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#15111d; --surface:#1f1a29; --ink:#efeaf7; --muted:#a69db8; --line:#332b42;
-  --accent:#c88be0; --accent-ink:#1a1022; --candle:#f2b632; --candle-soft:#3a2e14; --today:#ff6b9a; --today-soft:#3d1a28; --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; --f-ferie:#ff8a80; --f-chretien:#e0b154; --f-juif:#a5a8ff; --f-musulman:#6ee7a0; --f-autre:#f9a8d4; color-scheme:dark}}
+  --bg:#1a1024; --surface:#251836; --ink:#f6efff; --muted:#b4a6c9; --line:#3b2852;
+  --accent:#d391ff; --accent-ink:#1d0f2b; --candle:#ffc23d; --candle-soft:#3d2f12; --today:#ff7ab8; --today-soft:#45182f;
+  --pink:#ff7ab8; --sun:#ffd166; --mint:#4fe0c4; --sky:#7cc0ff; --glow:rgba(211,145,255,.18); --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; --f-ferie:#ff8a80; --f-chretien:#e0b154; --f-juif:#a5a8ff; --f-musulman:#6ee7a0; --f-autre:#f9a8d4; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#15111d; --surface:#1f1a29; --ink:#efeaf7; --muted:#a69db8; --line:#332b42;
-  --accent:#c88be0; --accent-ink:#1a1022; --candle:#f2b632; --candle-soft:#3a2e14; --today:#ff6b9a; --today-soft:#3d1a28; --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; --f-ferie:#ff8a80; --f-chretien:#e0b154; --f-juif:#a5a8ff; --f-musulman:#6ee7a0; --f-autre:#f9a8d4; color-scheme:dark}
+  --bg:#1a1024; --surface:#251836; --ink:#f6efff; --muted:#b4a6c9; --line:#3b2852;
+  --accent:#d391ff; --accent-ink:#1d0f2b; --candle:#ffc23d; --candle-soft:#3d2f12; --today:#ff7ab8; --today-soft:#45182f;
+  --pink:#ff7ab8; --sun:#ffd166; --mint:#4fe0c4; --sky:#7cc0ff; --glow:rgba(211,145,255,.18); --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; --f-ferie:#ff8a80; --f-chretien:#e0b154; --f-juif:#a5a8ff; --f-musulman:#6ee7a0; --f-autre:#f9a8d4; color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -255,6 +258,66 @@ a.btnlink.wa svg{width:18px;height:18px}
 @media (prefers-reduced-motion:no-preference){.mic.listening .dot{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.3}}}
 @media (max-width:480px){.row{grid-template-columns:44px minmax(0,1fr)}.right{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.right .acts{justify-content:flex-start}}
 @media (prefers-reduced-motion:no-preference){.alert.is-today .flame{animation:flick 1.6s ease-in-out infinite alternate}@keyframes flick{to{transform:scale(1.08)}}}
+
+/* ===== Thème joyeux ===== */
+body{background-color:var(--bg);background-image:
+  radial-gradient(circle at 8% -5%, color-mix(in srgb,var(--pink) 22%,transparent) 0, transparent 38%),
+  radial-gradient(circle at 105% 18%, color-mix(in srgb,var(--sun) 24%,transparent) 0, transparent 34%),
+  radial-gradient(circle at -10% 70%, color-mix(in srgb,var(--sky) 14%,transparent) 0, transparent 34%),
+  radial-gradient(circle at 110% 95%, color-mix(in srgb,var(--mint) 16%,transparent) 0, transparent 34%);
+  background-attachment:fixed}
+h1{font-weight:700;letter-spacing:-.01em}
+.rainbow{background:linear-gradient(90deg,var(--accent),var(--pink) 55%,#ff8a3d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wiggle{display:inline-block;transform-origin:50% 90%}
+@media (prefers-reduced-motion:no-preference){
+  .wiggle{animation:wiggle 2.8s ease-in-out infinite}
+  @keyframes wiggle{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-4px)}}
+  button:active,a.btnlink:active{transform:scale(.95)}
+  .next{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes pop{from{transform:scale(.94);opacity:.6}to{transform:none;opacity:1}}
+}
+button,a.btnlink{transition:transform .12s ease,box-shadow .2s ease,background-color .2s ease}
+.bunting{height:30px;margin-top:-14px;border-top:2px solid color-mix(in srgb,var(--accent) 40%,transparent);background:
+  linear-gradient(to bottom right,var(--pink) 49%,transparent 51%) 0 0/24px 26px repeat-x,
+  linear-gradient(to bottom left,var(--pink) 49%,transparent 51%) 12px 0/24px 26px repeat-x}
+.bunting{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='28'%3E%3Cpath d='M0 0h20L10 22z' fill='%23ff4f9a'/%3E%3Cpath d='M24 0h20L34 22z' fill='%23ffc23d'/%3E%3Cpath d='M48 0h20L58 22z' fill='%2322c3a6'/%3E%3Cpath d='M72 0h20L82 22z' fill='%233fa2ff'/%3E%3Cpath d='M96 0h20l-10 22z' fill='%238b2fc9'/%3E%3C/svg%3E") 0 0/120px 28px repeat-x}
+.greeting{margin:-10px 0 0;font-family:var(--font-display);font-size:1.1rem;font-weight:500;color:var(--ink)}
+.eyebrow{color:var(--pink)}
+.panel{border-radius:20px;border-color:transparent;box-shadow:0 8px 28px var(--glow)}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--pink) 35%,transparent)}
+.mic{background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff}
+.quick{background:linear-gradient(135deg,var(--candle-soft),color-mix(in srgb,var(--today-soft) 70%,var(--candle-soft)));border-radius:14px}
+input,select,textarea{border-radius:12px}
+.next{background:linear-gradient(135deg,var(--accent) 0%,var(--pink) 70%,#ff8a3d 100%);border:0;color:#fff;border-radius:22px;padding:18px;box-shadow:0 10px 30px color-mix(in srgb,var(--pink) 35%,transparent);position:relative;overflow:hidden}
+.next::after{content:"🎉";position:absolute;right:-6px;top:-10px;font-size:4.2rem;opacity:.18;transform:rotate(18deg)}
+.next .eyebrow,.next .who .sub{color:rgba(255,255,255,.88)}
+.next .big b{color:#fff;font-size:2.6rem}
+.next .big small{color:rgba(255,255,255,.88)}
+.next .avatar{box-shadow:0 0 0 3px rgba(255,255,255,.8)}
+.alert{border-radius:16px;background:linear-gradient(135deg,var(--candle-soft),color-mix(in srgb,var(--sun) 22%,var(--candle-soft)))}
+.alert.is-today{background:linear-gradient(135deg,var(--today-soft),color-mix(in srgb,var(--pink) 22%,var(--today-soft)))}
+.flame{background:linear-gradient(135deg,var(--sun),#ff8a3d);color:#3a2000}
+.is-today .flame{background:linear-gradient(135deg,var(--pink),var(--accent));color:#fff}
+.no-alert{border-radius:16px;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.row{border-radius:16px;border-color:transparent;box-shadow:0 3px 14px var(--glow)}
+.month h2{color:var(--pink)}
+.avatar{box-shadow:0 2px 8px var(--glow)}
+.cal{border-radius:20px}
+.cal-cell{border-radius:10px}
+.cal-cell.has{background:linear-gradient(160deg,var(--candle-soft),color-mix(in srgb,var(--today-soft) 60%,var(--candle-soft)));border-color:color-mix(in srgb,var(--sun) 60%,transparent)}
+.cal-cell.is-today .n{background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff}
+.ym{border-radius:18px;border-color:transparent;box-shadow:0 4px 18px var(--glow)}
+.ym-d.bd{background:linear-gradient(160deg,var(--candle-soft),var(--today-soft))}
+.ym-d.today{background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff}
+.tabbar{background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:0;box-shadow:0 -6px 24px var(--glow)}
+.tabbar button[aria-current="page"]{background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff}
+.filters button[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent),var(--pink));border-color:transparent;color:#fff}
+.sheet{border-radius:24px 24px 0 0}
+@media (min-width:700px){.sheet{border-radius:24px}}
+.empty{border-radius:18px;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.empty::before{content:"🎈";display:block;font-size:2.4rem;margin-bottom:6px}
+.toast{background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff;font-weight:600;box-shadow:0 8px 24px color-mix(in srgb,var(--pink) 40%,transparent)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 </style>
 </head>
 <body>
@@ -263,10 +326,12 @@ a.btnlink.wa svg{width:18px;height:18px}
   <header>
     <div>
       <div class="eyebrow">Carnet d'anniversaires</div>
-      <h1>Mes anniversaires<span class="cake" aria-hidden="true"></span></h1>
+      <h1><span class="rainbow">Mes anniversaires</span> <span class="wiggle" aria-hidden="true">🎈</span></h1>
     </div>
     <div class="today-line" id="todayLine"></div>
   </header>
+  <div class="bunting" aria-hidden="true"></div>
+  <p class="greeting" id="greeting"></p>
 
   <div class="ios-install" id="iosInstall" hidden>
     <img src="apple-touch-icon.png" alt="" width="44" height="44">
@@ -537,7 +602,7 @@ function render(){
   }
   if(due.length) document.title=`(${due.length}) Mes anniversaires`; else document.title="Mes anniversaires";
 
-  renderCal();renderYear();
+  renderCal();renderYear();if(typeof greet==="function")greet();
   // Liste
   const q=$("search").value.trim().toLowerCase();
   const shown=enriched.filter(x=>passGroup(x)).filter(x=>!q||x.name.toLowerCase().includes(q)||(x.note||"").toLowerCase().includes(q));
@@ -765,7 +830,7 @@ for(const slot of document.querySelectorAll(".fetes-slot"))slot.outerHTML=fetesF
 document.addEventListener("click",e=>{const b=e.target.closest(".fetes-filter button[data-f]");if(!b)return;
   fShow[b.dataset.f]=!fShow[b.dataset.f];try{localStorage.setItem("anniv-fetes",JSON.stringify(fShow))}catch{}
   for(const x of document.querySelectorAll(`.fetes-filter button[data-f="${b.dataset.f}"]`))x.setAttribute("aria-pressed",String(fShow[b.dataset.f]));
-  renderCal();renderYear();});
+  renderCal(); renderYear();});
 
 // ----- Calendrier -----
 const DOW=["lun","mar","mer","jeu","ven","sam","dim"];
@@ -926,7 +991,7 @@ $("form").addEventListener("submit",async e=>{
   const wasEdit=!!editingId;
   // Ouvre Google Agenda tout de suite (pendant le clic, sinon le navigateur bloque la fenêtre)
   if($("f-gcal").checked&&!wasEdit)openExternal(gcalUrl(it));
-  try{await store.save(it);toast(wasEdit?"Anniversaire modifié":`${name} ajouté(e)`);resetForm()}
+  try{await store.save(it);toast(wasEdit?"Anniversaire modifié":`${name} ajouté(e) 🎉`);if(!wasEdit)confetti();resetForm()}
   catch(err){msg.textContent=err&&err.code==="quota_exceeded"?"Le carnet est plein : supprimez quelques entrées.":"Enregistrement impossible pour le moment. Réessayez."}
 });
 
@@ -1072,6 +1137,7 @@ function makeMessage(it){
 }
 $("msgTone").addEventListener("change",()=>{msgIdx=0;const it=curSheetItem();if(it){$("msgText").value=makeMessage(it);renderContact(it)}});
 $("msgText").addEventListener("input",()=>{const it=curSheetItem();if(it)renderContact(it)});
+$("contactBtns").addEventListener("click",e=>{if(e.target.closest("a.wa,a.sms"))confetti(80)});
 $("contactBtns").addEventListener("click",e=>{if(!e.target.closest("#addPhone"))return;const it=curSheetItem();if(!it)return;closeSheet();startEdit(it);setTimeout(()=>$("f-phone").focus(),350)});
 $("msgNext").onclick=()=>{msgIdx++;const it=curSheetItem();if(it){$("msgText").value=makeMessage(it);renderContact(it)}};
 // ----- Émojis -----
@@ -1273,6 +1339,32 @@ async function init(){
   },err=>{clearTimeout(timer);if(err.code==="revoked"||err.code==="not_granted"){useLocal()}else setStatus("Données inaccessibles pour le moment")});
 }
 init();
+// ----- Confettis -----
+function confetti(n=140){
+  try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return}catch{}
+  const old=document.getElementById("confetti");if(old)old.remove();
+  const c=document.createElement("canvas");c.id="confetti";document.body.appendChild(c);
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;c.width=W*dpr;c.height=H*dpr;
+  const ctx=c.getContext("2d");ctx.scale(dpr,dpr);
+  const cs=getComputedStyle(document.documentElement), col=["--pink","--sun","--mint","--sky","--accent"].map(v=>cs.getPropertyValue(v).trim()||"#ff4f9a");
+  const P=Array.from({length:n},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*12,vy:-Math.random()*12-4,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,w:6+Math.random()*6,h:8+Math.random()*8,c:col[Math.floor(Math.random()*col.length)]}));
+  const t0=performance.now();
+  (function f(t){const k=Math.max(0,(t-t0)/1000);ctx.clearRect(0,0,W,H);
+    for(const p of P){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-k/2.4);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}
+    if(k<2.4)requestAnimationFrame(f);else c.remove()})(t0);
+}
+// Message d'accueil qui change selon le moment
+function greet(){
+  const h=new Date().getHours(), hello=h<5?"Bonne nuit 🌙":h<12?"Bonjour ☀️":h<18?"Bon après-midi 🌼":"Bonsoir 🌙";
+  const t=startOfToday(), soon=items.map(it=>({...it,...nextInfo(it)})).filter(x=>x.days<=30);
+  const today=soon.filter(x=>x.days===0);
+  const msg=today.length?`C'est la fête aujourd'hui pour ${today.map(x=>x.name.split(" ")[0]).join(" et ")} ! 🥳`:
+    soon.length?`${soon.length} anniversaire${soon.length>1?"s":""} dans les 30 prochains jours 🎁`:
+    items.length?"Rien à fêter ce mois-ci… profites-en pour préparer les cadeaux 🎁":"Ajoute les dates de tes proches, je m'occupe de te les rappeler 🎂";
+  $("greeting").textContent=`${hello} ${msg}`;
+  if(today.length){let k="";try{k=sessionStorage.getItem("anniv-confetti")}catch{}const d=t.toDateString();if(k!==d){try{sessionStorage.setItem("anniv-confetti",d)}catch{}setTimeout(()=>confetti(180),500)}}
+}
+greet();
 // Aide à l'installation sur iPhone (site seulement, pas dans Claude)
 (()=>{try{
   if(window.claude||window.AndroidBridge)return;
