@@ -612,6 +612,8 @@ input,select,textarea{border-radius:12px}
           <option value="retard">En retard</option>
         </select>
         <button type="button" class="ghost small" id="msgNext">Autre message</button>
+        <button type="button" class="ghost small" id="msgFact">📜 Avec un fait du jour de naissance</button>
+        <button type="button" class="ghost small" id="msgFactNext" hidden>Autre fait</button>
         <button type="button" class="ghost small" id="msgClaude" hidden>Écrire avec Claude</button>
       </div>
       <textarea id="msgText" aria-label="Message à envoyer"></textarea>
@@ -1258,7 +1260,7 @@ function openSheet(id){
   $("sheetSub").textContent=`${GROUPS[gKey(it)]} · ${n.occ.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} · ${inLabel(n.days).toLowerCase()}${n.age!=null?` · ${n.age} ans`:""}`;
   $("msgTone").value=gKey(it)==="travail"?"formel":(n.age!=null&&n.age<13)?"enfant":(n.age!=null&&n.age>=18&&n.age%10===0)?"rond":"affectueux";
   $("msgText").value=makeMessage(it);$("msgStatus").textContent="";
-  $("emojiPanel").hidden=true;$("emojiToggle").setAttribute("aria-expanded","false");
+  $("emojiPanel").hidden=true;$("msgFactNext").hidden=true;factList=null;$("emojiToggle").setAttribute("aria-expanded","false");
   $("msgClaude").hidden=!sampleApi;
   renderContact(it);
   $("gcalLink").href=gcalUrl(it);
@@ -1354,6 +1356,88 @@ $("msgText").addEventListener("input",()=>{const it=curSheetItem();if(it)renderC
 $("contactBtns").addEventListener("click",e=>{if(e.target.closest("a.wa,a.sms"))confetti(80)});
 $("contactBtns").addEventListener("click",e=>{if(!e.target.closest("#addPhone"))return;const it=curSheetItem();if(!it)return;closeSheet();startEdit(it);setTimeout(()=>$("f-phone").focus(),350)});
 $("msgNext").onclick=()=>{msgIdx++;const it=curSheetItem();if(it){$("msgText").value=makeMessage(it);renderContact(it)}};
+// ----- Message avec un fait historique du jour de naissance -----
+const factCache={};
+function cleanWiki(t){
+  let s=t.replace(/<ref[^>]*\/>/g,"").replace(/<ref[\s\S]*?<\/ref>/g,"").replace(/<!--[\s\S]*?-->/g,"");
+  for(let i=0;i<4;i++)s=s.replace(/\{\{([^{}]*)\}\}/g,(_,inner)=>{const p=inner.split("|");const n=p[0].trim().toLowerCase();
+    if(/^(s|s-|sp-|siècle|-s|romain)$/.test(n))return p[1]?p[1]+"e siècle":"";
+    if(/^(date|date-|date de naissance|nobr|lang|langue|citation|japonais|nombre|unité|formatnum|numéro|nobr)$/.test(n)){const v=p.slice(1).filter(x=>!x.includes("="));return n.startsWith("date")?v.join(" "):(v[v.length-1]||"")}
+    const v=p.slice(1).filter(x=>!x.includes("="));return v.length?v[v.length-1]:""});
+  s=s.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,"$1").replace(/\[https?:\/\/\S+\s([^\]]*)\]/g,"$1").replace(/'''?/g,"").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+  return s;
+}
+async function wikiEvents(day,month){
+  const key=month+"-"+day;if(factCache[key])return factCache[key];
+  const page=encodeURIComponent(`${day===1?"1er":day}_${MONTHS[month-1]}`);
+  const r=await fetch(`https://fr.wikipedia.org/w/api.php?action=parse&page=${page}&prop=wikitext&format=json&formatversion=2&origin=*`);
+  if(!r.ok)throw new Error("http");
+  const wt=(await r.json())?.parse?.wikitext||"";
+  const a=wt.search(/==\s*Événements\s*==/);if(a<0)throw new Error("section");
+  const rest=wt.slice(a).replace(/^==\s*Événements\s*==/,"");const b=rest.search(/\n==[^=]/);
+  const lines=(b<0?rest:rest.slice(0,b)).split("\n");
+  const out=[];let curYear=null;
+  for(const raw of lines){
+    let m=/^\*\s*(?:\[\[)?(?:vers |en )?(\d{1,4})(?:\]\])?\s*(?:av\. J\.-C\.)?\s*:\s*(.*)$/.exec(raw.trim());
+    if(m){curYear=+m[1];if(/av\. J\.-C\./.test(raw))curYear=-curYear;const txt=cleanWiki(m[2]);if(txt.length>12)out.push({year:curYear,text:txt});continue}
+    m=/^\*\*\s*(.*)$/.exec(raw.trim());
+    if(m&&curYear!=null){const txt=cleanWiki(m[1]);if(txt.length>12)out.push({year:curYear,text:txt})}
+  }
+  if(!out.length)throw new Error("vide");
+  return factCache[key]=out;
+}
+let factIdx=0, factList=null;
+function pickFacts(list,year){
+  const pos=list.filter(f=>f.year>0);
+  if(year){
+    const exact=pos.filter(f=>f.year===year);
+    const near=pos.filter(f=>f.year!==year).sort((a,b)=>Math.abs(a.year-year)-Math.abs(b.year-year));
+    return [...exact.map(f=>({...f,exact:true})),...near];
+  }
+  return [...pos.filter(f=>f.year>=1900).reverse(),...pos.filter(f=>f.year<1900).reverse()];
+}
+function factSentence(t){t=t.replace(/\s*[;:,]\s*$/,"");if(!/[.!?…»]$/.test(t))t+=".";return t}
+function messageWithFact(it,f){
+  const p=it.name.replace(/\s*\(exemple\)\s*/i,"").split(" ")[0], date=`${it.day===1?"1er":it.day} ${MONTHS[it.month-1]}`;
+  const tone=$("msgTone").value, vous=tone==="formel";
+  const fact=factSentence(f.text);
+  if(f.exact)return vous
+    ?`Bonjour ${p}, joyeux anniversaire ! Le jour de votre naissance, le ${date} ${f.year}, ${fact} Une date décidément mémorable. Tous mes vœux de bonheur pour cette nouvelle année !`
+    :`Joyeux anniversaire ${p} ! 🎂 Savais-tu que le jour de ta naissance, le ${date} ${f.year}, ${fact} Une journée historique… et pas seulement pour ça ! Je te souhaite une magnifique année.`;
+  return vous
+    ?`Bonjour ${p}, joyeux anniversaire ! Petite anecdote : un ${date}, en ${f.year}, ${fact} Une belle date pour fêter votre anniversaire. Tous mes vœux de bonheur !`
+    :`Joyeux anniversaire ${p} ! 🎉 Petite anecdote : un ${date}, en ${f.year}, ${fact} Mais pour moi, le plus bel événement d'un ${date}, ça reste toi ! Belle journée.`;
+}
+async function factMessage(next){
+  const it=curSheetItem();if(!it)return;
+  const st=$("msgStatus");
+  if(next&&factList&&factList.length){factIdx=(factIdx+1)%factList.length;$("msgText").value=messageWithFact(it,factList[factIdx]);renderContact(it);st.textContent=`Fait ${factIdx+1}/${factList.length}, d'après Wikipédia.`;return}
+  st.textContent="Je cherche ce qui s'est passé ce jour-là…";$("msgFact").disabled=true;
+  try{
+    const all=await wikiEvents(it.day,it.month);
+    factList=pickFacts(all,it.year);factIdx=0;
+    if(!factList.length)throw new Error("vide");
+    $("msgText").value=messageWithFact(it,factList[0]);renderContact(it);
+    st.textContent=(factList[0].exact?"Fait de l'année de naissance":"Pas de fait trouvé pour l'année exacte, voici un autre "+`${it.day===1?"1er":it.day} ${MONTHS[it.month-1]}`)+", d'après Wikipédia. « Autre fait » pour en changer.";
+    $("msgFactNext").hidden=factList.length<2;
+  }catch(e){
+    if(sampleApi){
+      try{
+        st.textContent="Claude cherche un fait historique…";
+        const date=`${it.day} ${MONTHS[it.month-1]}${it.year?" "+it.year:""}`;
+        const prompt=`Écris un message d'anniversaire en français, ton ${$("msgTone").selectedOptions[0].text.toLowerCase()}, de 3 ou 4 phrases, pour ${it.name.replace(/\s*\(exemple\)\s*/i,"")}, né(e) le ${date}.
+Le message doit citer UN fait historique réel et bien documenté qui s'est déroulé un ${it.day} ${MONTHS[it.month-1]}${it.year?`, si possible précisément le ${date}`:""}, en donnant son année.
+N'invente rien : si tu n'es pas certain d'un fait pour cette année-là, choisis un fait très célèbre d'une autre année et dis-le clairement.
+Réponds uniquement par le message, sans guillemets ni introduction.`;
+        const r=await sampleApi(prompt,{modelTier:"default",cache:false,onText:({text})=>{$("msgText").value=text}});
+        $("msgText").value=r.text.trim();renderContact(it);st.textContent="Rédigé par Claude : vérifie le fait avant d'envoyer.";
+      }catch(err){st.textContent=err&&err.code==="not_granted"?"":"Impossible de trouver un fait pour le moment."}
+    } else st.textContent="Impossible de chercher un fait : vérifie ta connexion internet.";
+  }finally{$("msgFact").disabled=false}
+}
+$("msgFact").onclick=()=>{factList=null;factMessage(false)};
+$("msgFactNext").onclick=()=>factMessage(true);
+
 // ----- Émojis -----
 const EMOJIS=[
   ["Fête","🎂🎉🎈🎁🥳🍰🧁🎊🥂🍾🕯️🎶🪅🍫"],
