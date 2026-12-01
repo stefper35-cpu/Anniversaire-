@@ -393,6 +393,12 @@ a.btnlink.wa svg{width:18px;height:18px}
           <option value="affectueux">Affectueux</option>
           <option value="drole">Drôle</option>
           <option value="formel">Formel</option>
+          <option value="court">Court</option>
+          <option value="poetique">Poétique</option>
+          <option value="amoureux">Amoureux</option>
+          <option value="enfant">Pour un enfant</option>
+          <option value="rond">Âge rond (30, 40, 50…)</option>
+          <option value="retard">En retard</option>
         </select>
         <button type="button" class="ghost small" id="msgNext">Autre message</button>
         <button type="button" class="ghost small" id="msgClaude" hidden>Écrire avec Claude</button>
@@ -776,7 +782,7 @@ function openSheet(id){
   $("sheetAvatar").textContent=initials(it.name);$("sheetAvatar").style.setProperty("--gc",`var(--g-${gKey(it)})`);
   $("facts").innerHTML=factsFor(it).map(([k,v])=>`<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join("");
   $("sheetSub").textContent=`${GROUPS[gKey(it)]} · ${n.occ.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} · ${inLabel(n.days).toLowerCase()}${n.age!=null?` · ${n.age} ans`:""}`;
-  $("msgTone").value=gKey(it)==="travail"?"formel":"affectueux";
+  $("msgTone").value=gKey(it)==="travail"?"formel":(n.age!=null&&n.age<13)?"enfant":(n.age!=null&&n.age>=18&&n.age%10===0)?"rond":"affectueux";
   $("msgText").value=makeMessage(it);$("msgStatus").textContent="";
   $("msgClaude").hidden=!sampleApi;
   renderContact(it);
@@ -805,19 +811,63 @@ $("giftForm").addEventListener("submit",async e=>{
 $("giftList").addEventListener("change",e=>{const c=e.target.closest("input[data-i]");if(!c)return;const it=curSheetItem();const g=(it.gifts||[]).map(x=>({...x}));const i=+c.dataset.i;if(g[i]){g[i].done=c.checked;saveGifts(g)}});
 $("giftList").addEventListener("click",e=>{const b=e.target.closest("button[data-del]");if(!b)return;const it=curSheetItem();const g=(it.gifts||[]).filter((_,i)=>i!==+b.dataset.del);saveGifts(g)});
 
+// p = prénom, a = âge (ou null)
+const A=(a,f)=>a?f(a):"";
 const TEMPLATES={
   affectueux:[
-    (p,a)=>`Joyeux anniversaire ${p} ! ${a?a+" ans, ça se fête ! ":""}Je te souhaite une journée pleine de joie, entouré(e) de ceux que tu aimes. Gros bisous !`,
+    (p,a)=>`Joyeux anniversaire ${p} ! ${A(a,a=>a+" ans, ça se fête ! ")}Je te souhaite une journée pleine de joie, entouré(e) de ceux que tu aimes. Gros bisous !`,
     (p)=>`Bon anniversaire ${p} ! Merci d'être toi, tout simplement. Que cette nouvelle année t'apporte plein de bonheur.`,
-    (p)=>`${p}, joyeux anniversaire ! Je pense fort à toi aujourd'hui. Profite bien de ta journée, tu le mérites.`],
+    (p)=>`${p}, joyeux anniversaire ! Je pense fort à toi aujourd'hui. Profite bien de ta journée, tu le mérites.`,
+    (p)=>`Joyeux anniversaire ${p} ! Que tous tes vœux se réalisent cette année. Je t'embrasse très fort.`,
+    (p,a)=>`Bon anniversaire ${p} ! ${A(a,a=>a+" ans de sourires, de rires et de bons moments. ")}Vivement qu'on fête ça ensemble !`,
+    (p)=>`Un très joyeux anniversaire ${p} ! Plein d'amour, de santé et de belles surprises pour l'année qui commence.`,
+    (p)=>`${p}, je te souhaite le plus beau des anniversaires. Tu comptes beaucoup pour moi. Bisous !`,
+    (p)=>`Joyeux anniversaire ${p} ! Prends soin de toi et profite de chaque instant de cette journée spéciale.`],
   drole:[
-    (p,a)=>`Joyeux anniversaire ${p} ! ${a?a+" ans ! ":""}Pas de panique : tu ne vieillis pas, tu prends de la valeur, comme un bon vin.`,
+    (p,a)=>`Joyeux anniversaire ${p} ! ${A(a,a=>a+" ans ! ")}Pas de panique : tu ne vieillis pas, tu prends de la valeur, comme un bon vin.`,
     (p)=>`Bon anniversaire ${p} ! Souffle bien toutes tes bougies… et garde le numéro des pompiers à portée de main.`,
-    (p)=>`${p}, encore un an de plus et toujours aussi génial(e) ! Joyeux anniversaire, la légende continue.`],
+    (p)=>`${p}, encore un an de plus et toujours aussi génial(e) ! Joyeux anniversaire, la légende continue.`,
+    (p)=>`Joyeux anniversaire ${p} ! Aujourd'hui, les calories du gâteau ne comptent pas. C'est la règle.`,
+    (p,a)=>`Bon anniversaire ${p} ! ${A(a,a=>`On ne dira à personne que tu as ${a} ans. Enfin, sauf à tout le monde. `)}Profite bien !`,
+    (p)=>`${p}, joyeux anniversaire ! J'aurais bien envoyé un cadeau, mais mon message est déjà un cadeau. Non ? Bon, d'accord, à bientôt pour le vrai !`,
+    (p)=>`Bon anniversaire ${p} ! L'âge, c'est dans la tête… et un peu dans les genoux. Belle journée !`,
+    (p)=>`Joyeux anniversaire ${p} ! Statistiquement, les gens qui fêtent plus d'anniversaires vivent plus longtemps. Continue comme ça !`],
   formel:[
     (p)=>`Bonjour ${p}, je vous souhaite un très joyeux anniversaire et une excellente année à venir.`,
     (p)=>`Joyeux anniversaire ${p} ! Tous mes vœux de bonheur et de réussite pour cette nouvelle année.`,
-    (p)=>`${p}, je vous adresse mes meilleurs vœux pour votre anniversaire. Belle journée à vous !`]
+    (p)=>`${p}, je vous adresse mes meilleurs vœux pour votre anniversaire. Belle journée à vous !`,
+    (p)=>`Bonjour ${p}, à l'occasion de votre anniversaire, je vous souhaite santé, bonheur et pleine réussite dans vos projets.`,
+    (p)=>`Très bon anniversaire ${p} ! Je vous souhaite une agréable journée, entouré(e) de vos proches.`,
+    (p)=>`${p}, toute l'équipe se joint à moi pour vous souhaiter un excellent anniversaire.`],
+  court:[
+    (p)=>`Joyeux anniversaire ${p} ! 🎂`,
+    (p)=>`Bon anniversaire ${p}, belle journée à toi !`,
+    (p,a)=>`Happy birthday ${p} ! ${A(a,a=>a+" ans, ")}profite bien !`,
+    (p)=>`Joyeux anniv ${p} ! Gros bisous 🎉`,
+    (p)=>`Plein de bonheur pour ton anniversaire, ${p} !`],
+  poetique:[
+    (p)=>`${p}, que cette nouvelle année soit douce comme un matin de printemps et lumineuse comme un soir d'été. Joyeux anniversaire.`,
+    (p)=>`Une bougie de plus, une étoile de plus dans ton ciel. Joyeux anniversaire ${p}, que ta route reste belle.`,
+    (p)=>`Joyeux anniversaire ${p}. Que chaque jour de cette année t'offre une raison de sourire.`,
+    (p)=>`${p}, je te souhaite des rires plein les jours et des rêves plein les nuits. Très bel anniversaire.`],
+  amoureux:[
+    (p)=>`Joyeux anniversaire mon amour. Chaque année à tes côtés est un cadeau. Je t'aime.`,
+    (p)=>`${p}, joyeux anniversaire à la personne qui rend ma vie plus belle chaque jour. Je t'aime fort.`,
+    (p)=>`Bon anniversaire mon cœur ! J'ai hâte de fêter ça avec toi ce soir.`,
+    (p)=>`Joyeux anniversaire ${p}. Merci pour tout ce que tu m'apportes. Le meilleur reste à venir, ensemble.`],
+  enfant:[
+    (p,a)=>`Joyeux anniversaire ${p} ! ${A(a,a=>"Waouh, "+a+" ans ! ")}Je te souhaite une journée pleine de jeux, de gâteau et de surprises !`,
+    (p)=>`Bon anniversaire ${p} ! Tu grandis si vite ! Fais un vœu en soufflant tes bougies. Gros bisous !`,
+    (p)=>`Joyeux anniversaire ${p} ! J'espère que tu vas avoir plein de cadeaux et t'amuser comme un fou aujourd'hui !`,
+    (p,a)=>`Hip hip hip hourra ! Joyeux anniversaire ${p} ! ${A(a,a=>"Te voilà grand(e) avec tes "+a+" ans ! ")}`],
+  retard:[
+    (p)=>`Joyeux anniversaire en retard ${p} ! Désolé(e), mais les meilleurs vœux méritent qu'on prenne son temps. J'espère que tu as passé une super journée.`,
+    (p)=>`${p}, je suis en retard mais pas en manque de bons vœux : très joyeux anniversaire !`,
+    (p)=>`Oups, avec un peu de retard : bon anniversaire ${p} ! On rattrape ça autour d'un verre bientôt ?`],
+  rond:[
+    (p,a)=>a?`Joyeux anniversaire ${p} ! ${a} ans, c'est un cap ! Je te souhaite que cette nouvelle dizaine soit la plus belle de toutes.`:`Joyeux anniversaire ${p} ! Je te souhaite une année exceptionnelle.`,
+    (p,a)=>a?`${a} ans, ${p} ! Le plus bel âge, c'est celui qu'on a. Profite de chaque instant, et joyeux anniversaire !`:`Bon anniversaire ${p}, profite de chaque instant !`,
+    (p,a)=>a?`Bienvenue dans le club des ${a} ans, ${p} ! Joyeux anniversaire et que la fête soit belle.`:`Joyeux anniversaire ${p}, que la fête soit belle !`]
 };
 function makeMessage(it){
   const list=TEMPLATES[$("msgTone").value]||TEMPLATES.affectueux;
@@ -840,7 +890,7 @@ $("msgClaude").onclick=async()=>{
   const it=curSheetItem();if(!it||!sampleApi)return;
   if(msgAbort){msgAbort.abort();msgAbort=null}
   msgAbort=new AbortController();
-  const n=nextInfo(it), tone={affectueux:"affectueux et chaleureux",drole:"drôle et léger",formel:"poli et formel (vouvoiement)"}[$("msgTone").value];
+  const n=nextInfo(it), tone={affectueux:"affectueux et chaleureux",drole:"drôle et léger",formel:"poli et formel (vouvoiement)",court:"très court (une phrase)",poetique:"poétique et doux",amoureux:"amoureux et tendre",enfant:"joyeux, adapté à un enfant",rond:"qui célèbre un âge rond",retard:"qui s'excuse gentiment d'être en retard"}[$("msgTone").value]||"chaleureux";
   const prompt=`Écris un message d'anniversaire en français, ton ${tone}, de 2 à 4 phrases, à envoyer par SMS.
 Destinataire : ${it.name.replace(/\s*\(exemple\)\s*/i,"")}${n.age!=null?`, qui va avoir ${n.age} ans`:""}. Relation : ${GROUPS[gKey(it)]}.${it.note?` Ce qu'on sait de cette personne : ${it.note}.`:""}
 Réponds uniquement par le message, sans guillemets ni introduction.`;
