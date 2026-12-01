@@ -386,6 +386,9 @@ input,select,textarea{border-radius:12px}
 .leaf-d{font-family:var(--font-display);font-size:2.9rem;font-weight:700;line-height:1;padding-top:6px;color:var(--ink);font-variant-numeric:tabular-nums}
 .leaf-w{font-size:.8rem;font-weight:600;color:var(--pink);text-transform:capitalize;padding:2px 4px 8px}
 @media (max-width:380px){.leaf{width:80px}.leaf-d{font-size:2.4rem}}
+.leaf-col{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;width:112px}
+.leaf-saint{text-align:center;font-family:var(--font-display);font-weight:600;font-size:.92rem;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
+.leaf-saint small{display:block;font-family:var(--font-body);font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--pink);margin-bottom:2px}
 .home-title{font-size:clamp(1.7rem,7.2vw,2.8rem)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 </style>
@@ -397,10 +400,13 @@ input,select,textarea{border-radius:12px}
     <div>
       <h1 class="home-title"><span class="rainbow">Mes</span> <span style="white-space:nowrap"><span class="rainbow">anniversaires</span>&nbsp;<span class="wiggle" aria-hidden="true">🎈</span></span></h1>
     </div>
-    <div class="leaf" id="todayLeaf" role="img">
-      <span class="leaf-m" id="leafMonth"></span>
-      <span class="leaf-d" id="leafDay"></span>
-      <span class="leaf-w" id="leafWeek"></span>
+    <div class="leaf-col">
+      <div class="leaf" id="todayLeaf" role="img">
+        <span class="leaf-m" id="leafMonth"></span>
+        <span class="leaf-d" id="leafDay"></span>
+        <span class="leaf-w" id="leafWeek"></span>
+      </div>
+      <div class="leaf-saint" id="leafSaint"></div>
     </div>
   </header>
   <div class="bunting" aria-hidden="true"></div>
@@ -839,11 +845,11 @@ function nameDay(name){
 }
 function renderSaint(){
   const t=new Date(), s=saintOf(t.getMonth()+1,t.getDate());
-  let h=`🌸 Saint du jour : <b>${esc(s.main)}</b>`;
-  if(s.extra.length)h+=` <span>· on fête aussi ${esc(s.extra.slice(0,4).join(", "))}</span>`;
+  $("leafSaint").innerHTML=`<small>Saint du jour</small>🌸 ${esc(s.main)}`;
+  let h=s.extra.length?`On fête aussi ${esc(s.extra.slice(0,4).join(", "))}.`:"";
   const mine=items.filter(it=>!it.example&&(()=>{const nd=nameDay(it.name);return nd&&nd.m===t.getMonth()+1&&nd.d===t.getDate()})());
-  if(mine.length)h+=`<br>💐 Bonne fête à <b>${esc(mine.map(x=>x.name.split(" ")[0]).join(", "))}</b> aujourd'hui !`;
-  $("saintDay").innerHTML=h;
+  if(mine.length)h+=`${h?"<br>":""}💐 Bonne fête à <b>${esc(mine.map(x=>x.name.split(" ")[0]).join(", "))}</b> aujourd'hui !`;
+  $("saintDay").innerHTML=h;$("saintDay").hidden=!h;
 }
 
 // ----- Fêtes et jours fériés -----
