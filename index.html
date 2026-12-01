@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes anniversaires</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : colonne unique, bandeau d'alertes en tête, formulaire repliable, liste chronologique groupée par mois */
+:root{
+  --bg:#f5f3fa; --surface:#ffffff; --ink:#1f1830; --muted:#6b6380; --line:#e4dff0;
+  --accent:#7a2e8f; --accent-ink:#ffffff; --candle:#f2b632; --candle-soft:#fdf1d3; --today:#d6336c; --today-soft:#fde4ec;
+  --font-display:"Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --font-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:12px;
+  --g-famille:#c2410c; --g-amis:#0f766e; --g-travail:#1d4ed8; --g-autre:#7a7189;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15111d; --surface:#1f1a29; --ink:#efeaf7; --muted:#a69db8; --line:#332b42;
+  --accent:#c88be0; --accent-ink:#1a1022; --candle:#f2b632; --candle-soft:#3a2e14; --today:#ff6b9a; --today-soft:#3d1a28; --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15111d; --surface:#1f1a29; --ink:#efeaf7; --muted:#a69db8; --line:#332b42;
+  --accent:#c88be0; --accent-ink:#1a1022; --candle:#f2b632; --candle-soft:#3a2e14; --today:#ff6b9a; --today-soft:#3d1a28; --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:28px 56px}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:clamp(2rem,6vw,2.8rem);font-weight:800;letter-spacing:-.02em;line-height:1}
+h1 .cake{display:inline-block;width:.55em;height:.55em;margin-left:.15em;vertical-align:.1em;background:var(--candle);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;}
+.today-line{color:var(--muted);font-size:.9rem}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;padding:9px 16px;font-weight:600;background:var(--line);color:var(--ink)}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.danger{background:var(--today);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.small{padding:5px 11px;font-size:.82rem}
+
+/* Alertes */
+.alerts{display:flex;flex-direction:column;gap:10px}
+.alert{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:var(--r);background:var(--candle-soft);border:1px solid color-mix(in srgb,var(--candle) 45%,transparent)}
+.alert.is-today{background:var(--today-soft);border-color:color-mix(in srgb,var(--today) 45%,transparent)}
+.flame{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--candle);color:#3a2700;font-family:var(--font-display);font-weight:800;font-size:.85rem}
+.is-today .flame{background:var(--today);color:#fff}
+.alert p{margin:0;min-width:0}
+.alert strong{font-weight:600}
+.alert .sub{color:var(--muted);font-size:.85rem}
+.no-alert{color:var(--muted);font-size:.9rem;padding:12px 16px;border:1px dashed var(--line);border-radius:var(--r)}
+
+/* Formulaire */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:500;color:var(--muted);min-width:0}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:44px}
+.datefields{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:8px}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.form-msg{color:var(--today);font-size:.85rem;margin-right:auto;align-self:center}
+@media (max-width:520px){form{grid-template-columns:1fr}}
+
+/* Liste */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.toolbar input{max-width:260px}
+.month{display:flex;flex-direction:column;gap:8px}
+.month h2{font-size:1.05rem;font-weight:700;color:var(--accent);display:flex;align-items:baseline;gap:8px}
+.month h2 span{font-family:var(--font-body);font-weight:500;color:var(--muted);font-size:.8rem}
+.list{display:flex;flex-direction:column;gap:24px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.row.is-today{border-color:var(--today)}
+.day{font-family:var(--font-display);text-align:center;line-height:1}
+.day b{display:block;font-size:1.6rem;font-weight:800}
+.day small{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.who{min-width:0}
+.who .name{font-weight:600;overflow-wrap:anywhere}
+.who .meta{color:var(--muted);font-size:.84rem;display:flex;flex-wrap:wrap;gap:4px 12px}
+.who .note{font-size:.84rem;margin-top:2px;overflow-wrap:anywhere}
+.chip{display:inline-block;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--muted);vertical-align:2px;margin-left:6px}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+.count{font-family:var(--font-display);font-weight:700;font-size:.95rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.count.soon{color:var(--today)}
+.acts{display:flex;gap:6px}
+.confirm{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.88rem}
+.empty{text-align:center;padding:36px 16px;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+.status{font-size:.8rem;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:.9rem;z-index:20}
+/* Dictée */
+.form-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.mic{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink)}
+.mic svg{width:16px;height:16px;flex:none}
+.mic.listening{background:var(--today);color:#fff}
+.voicebox{grid-column:1/-1;border:1px dashed var(--accent);border-radius:8px;padding:10px 12px;font-size:.9rem;display:flex;flex-direction:column;gap:4px}
+.voicebox .heard{font-style:italic;overflow-wrap:anywhere}
+.voicebox .hint{color:var(--muted);font-size:.8rem}
+.quick{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:8px;background:var(--candle-soft)}
+.quick label{color:var(--ink);font-weight:600}
+.quick-row{display:flex;gap:8px}
+.quick-row input{flex:1;background:var(--surface)}
+.quick .hint{color:var(--muted);font-size:.8rem}
+/* Calendrier */
+.viewtabs{display:inline-flex;align-self:flex-start;background:var(--line);border-radius:999px;padding:3px;gap:2px}
+.viewtabs button{background:transparent;padding:6px 16px;font-size:.88rem}
+.viewtabs button[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cal{display:flex;flex-direction:column;gap:12px;padding:14px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cal-head h2{font-size:1.25rem;font-weight:700;text-transform:capitalize}
+.cal-head button{font-size:1.2rem;line-height:1;padding:6px 14px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-dow{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:center;font-weight:600;padding-bottom:2px}
+.cal-cell{min-height:72px;min-width:0;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:4px 5px;display:flex;flex-direction:column;gap:2px;text-align:left;font-weight:400;color:var(--ink);cursor:pointer}
+.cal-cell.out{visibility:hidden}
+.cal-cell .n{font-size:.8rem;font-weight:600;font-variant-numeric:tabular-nums}
+.cal-cell.is-today .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink)}
+.cal-cell.has{background:var(--candle-soft);border-color:color-mix(in srgb,var(--candle) 55%,transparent)}
+.cal-cell.sel{outline:2px solid var(--accent);outline-offset:-1px}
+.cal-name{font-size:.72rem;line-height:1.25;background:var(--surface);border-radius:4px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-more{font-size:.7rem;color:var(--muted)}
+.cal-dot{display:none;width:8px;height:8px;border-radius:50%;background:var(--today);margin-top:auto}
+.cal-detail{display:flex;flex-direction:column;gap:8px}
+.cal-detail h3{font-size:.95rem;font-weight:700}
+.cal-detail p{margin:0;color:var(--muted);font-size:.9rem}
+@media (max-width:560px){.cal-cell{min-height:46px;align-items:center}.cal-name,.cal-more{display:none}.cal-dot{display:block}}
+/* Groupes, fiche, cadeaux */
+.gchip{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;color:var(--gc);vertical-align:1px;margin-left:6px}
+.gchip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gc)}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{background:transparent;border:1px solid var(--line);padding:5px 12px;font-size:.82rem;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.filters button[data-g]:not([data-g=""])::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gc)}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cal-name{border-left:3px solid var(--gc,var(--g-autre))}
+.cal-dot{background:var(--gc,var(--today))}
+.sheet-bg{position:fixed;inset:0;z-index:30;background:color-mix(in srgb,#000 45%,transparent);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top,0px) 0 0}
+.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:620px;max-height:88vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:18px max(16px, env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
+@media (min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:16px}}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sheet-head h2{font-size:1.4rem;font-weight:800;overflow-wrap:anywhere}
+.sheet section{display:flex;flex-direction:column;gap:10px}
+.sheet h3{font-size:1rem;font-weight:700}
+.gifts{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.gift{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.gift input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.gift .t{overflow-wrap:anywhere}
+.gift.done .t{text-decoration:line-through;color:var(--muted)}
+.gift .b{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.88rem;white-space:nowrap}
+.gift-add{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:8px}
+.gift-sum{font-size:.85rem;color:var(--muted)}
+.msg-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.msg-tools select{width:auto}
+#msgText{min-height:110px;line-height:1.5}
+.filled{animation:none;box-shadow:0 0 0 2px var(--candle)}
+@media (prefers-reduced-motion:no-preference){.mic.listening .dot{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.3}}}
+@media (max-width:480px){.row{grid-template-columns:44px minmax(0,1fr)}.right{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}}
+@media (prefers-reduced-motion:no-preference){.alert.is-today .flame{animation:flick 1.6s ease-in-out infinite alternate}@keyframes flick{to{transform:scale(1.08)}}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Carnet d'anniversaires</div>
+      <h1>Mes anniversaires<span class="cake" aria-hidden="true"></span></h1>
+    </div>
+    <div class="today-line" id="todayLine"></div>
+  </header>
+
+  <section aria-labelledby="alertsTitle">
+    <div class="eyebrow" id="alertsTitle" style="margin-bottom:8px">Alertes</div>
+    <div class="alerts" id="alerts"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="formTitle">
+    <div class="form-head">
+      <h3 id="formTitle" style="font-size:1.15rem">Ajouter un anniversaire</h3>
+      <button type="button" class="mic" id="micBtn" hidden aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect class="dot" x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <span id="micLbl">Dicter</span>
+      </button>
+    </div>
+    <form id="form" novalidate>
+      <div class="quick full">
+        <label for="f-quick">Saisie rapide en une phrase</label>
+        <div class="quick-row">
+          <input id="f-quick" autocomplete="off" enterkeyhint="done" placeholder="ex. Sophie, 12 avril 1990, une semaine avant">
+          <button type="button" class="primary" id="quickBtn">Remplir</button>
+        </div>
+        <span class="hint">Sur téléphone : touchez le champ puis le micro de votre clavier, dites la phrase, et appuyez sur Remplir.</span>
+      </div>
+      <div class="voicebox" id="voiceBox" hidden aria-live="polite">
+        <span class="heard" id="voiceHeard"></span>
+        <span class="hint" id="voiceHint">Dites par exemple : « Sophie Martin, 12 avril 1990, une semaine avant, idée cadeau un livre »</span>
+      </div>
+      <label class="full">Prénom et nom
+        <input id="f-name" required maxlength="80" placeholder="ex. Camille Martin" autocomplete="off">
+      </label>
+      <div class="full">
+        <label style="margin-bottom:5px">Date de naissance</label>
+        <div class="datefields">
+          <input id="f-day" type="number" min="1" max="31" placeholder="Jour" aria-label="Jour" inputmode="numeric">
+          <select id="f-month" aria-label="Mois"></select>
+          <input id="f-year" type="number" min="1900" max="2100" placeholder="Année (option.)" aria-label="Année, facultative" inputmode="numeric">
+        </div>
+      </div>
+      <label>Me prévenir
+        <select id="f-remind">
+          <option value="0">Le jour même</option>
+          <option value="1">1 jour avant</option>
+          <option value="3">3 jours avant</option>
+          <option value="7" selected>1 semaine avant</option>
+          <option value="14">2 semaines avant</option>
+          <option value="30">1 mois avant</option>
+        </select>
+      </label>
+      <label>Groupe
+        <select id="f-group">
+          <option value="famille">Famille</option>
+          <option value="amis">Amis</option>
+          <option value="travail">Travail</option>
+          <option value="autre" selected>Autre</option>
+        </select>
+      </label>
+      <label class="full">Note
+        <input id="f-note" maxlength="200" placeholder="ex. aime le jazz, allergique aux fleurs">
+      </label>
+      <div class="form-actions full">
+        <span class="form-msg" id="formMsg" role="status"></span>
+        <button type="button" class="ghost" id="cancelEdit" hidden>Annuler</button>
+        <button type="submit" class="primary" id="submitBtn">Ajouter</button>
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="listTitle" style="display:flex;flex-direction:column;gap:14px">
+    <div class="toolbar">
+      <h3 id="listTitle" style="font-size:1.15rem">Tous les anniversaires <span class="status" id="countLbl"></span></h3>
+      <input id="search" type="search" placeholder="Rechercher…" aria-label="Rechercher un nom">
+    </div>
+    <div class="toolbar" id="extraBar">
+      <span class="status" id="syncStatus">Chargement…</span>
+      <div class="acts">
+        <button class="ghost small" id="clearExamples" hidden>Supprimer les exemples</button>
+        <button class="ghost small" id="exportAll" hidden>Tout ajouter à mon agenda (.ics)</button>
+        <button class="ghost small" id="exportJson" hidden>Sauvegarder</button>
+        <button class="ghost small" id="importBtn" hidden>Restaurer</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="viewtabs" role="tablist" aria-label="Affichage">
+      <button type="button" role="tab" id="tabCal" aria-selected="true">Calendrier</button>
+      <button type="button" role="tab" id="tabList" aria-selected="false">Liste</button>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filtrer par groupe">
+      <button type="button" data-g="" aria-pressed="true">Tous</button>
+      <button type="button" data-g="famille" style="--gc:var(--g-famille)" aria-pressed="false">Famille</button>
+      <button type="button" data-g="amis" style="--gc:var(--g-amis)" aria-pressed="false">Amis</button>
+      <button type="button" data-g="travail" style="--gc:var(--g-travail)" aria-pressed="false">Travail</button>
+      <button type="button" data-g="autre" style="--gc:var(--g-autre)" aria-pressed="false">Autre</button>
+    </div>
+    <div id="calView" class="panel cal">
+      <div class="cal-head">
+        <button type="button" class="ghost small" id="calPrev" aria-label="Mois précédent">‹</button>
+        <h2 id="calTitle"></h2>
+        <button type="button" class="ghost small" id="calNext" aria-label="Mois suivant">›</button>
+      </div>
+      <button type="button" class="ghost small" id="calToday" style="align-self:center">Revenir à aujourd'hui</button>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-detail" id="calDetail" aria-live="polite"></div>
+    </div>
+    <div class="list" id="list" hidden></div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="sheet-bg" id="sheetBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <div><div class="eyebrow" id="sheetSub"></div><h2 id="sheetTitle"></h2></div>
+      <button type="button" class="ghost small" id="sheetClose">Fermer</button>
+    </div>
+    <section aria-labelledby="giftsTitle">
+      <h3 id="giftsTitle">Idées cadeaux</h3>
+      <ul class="gifts" id="giftList"></ul>
+      <span class="gift-sum" id="giftSum"></span>
+      <form class="gift-add" id="giftForm" novalidate>
+        <input id="g-text" maxlength="120" placeholder="Nouvelle idée, ex. vinyle de jazz" aria-label="Idée cadeau">
+        <input id="g-budget" type="number" min="0" step="1" inputmode="numeric" placeholder="€" aria-label="Budget en euros">
+        <button type="submit" class="primary small">Ajouter</button>
+      </form>
+    </section>
+    <section aria-labelledby="msgTitle">
+      <h3 id="msgTitle">Message d'anniversaire</h3>
+      <div class="msg-tools">
+        <select id="msgTone" aria-label="Ton du message">
+          <option value="affectueux">Affectueux</option>
+          <option value="drole">Drôle</option>
+          <option value="formel">Formel</option>
+        </select>
+        <button type="button" class="ghost small" id="msgNext">Autre message</button>
+        <button type="button" class="ghost small" id="msgClaude" hidden>Écrire avec Claude</button>
+      </div>
+      <textarea id="msgText" aria-label="Message à envoyer"></textarea>
+      <div class="msg-tools"><button type="button" class="primary small" id="msgCopy">Copier le message</button><span class="status" id="msgStatus"></span></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const MONTHS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const MON_S=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const $=id=>document.getElementById(id);
+let items=[]; // {id,name,day,month,year,remind,note,example}
+let store=null; // {save(item), remove(id)}
+let editingId=null, confirmId=null, downloads=null, localMode=false, groupFilter="", sheetId=null, sampleApi=null;
+const GROUPS={famille:"Famille",amis:"Amis",travail:"Travail",autre:"Autre"};
+function gKey(x){return GROUPS[x&&x.group]?x.group:"autre"}
+function gChip(x){const g=gKey(x);return `<span class="gchip" style="--gc:var(--g-${g})">${GROUPS[g]}</span>`}
+function normalize(v,id){
+  if(!v||typeof v!=="object")return null;
+  const day=+v.day, month=+v.month; if(!(day>=1&&day<=31&&month>=1&&month<=12))return null;
+  const gifts=Array.isArray(v.gifts)?v.gifts.filter(g=>g&&typeof g.t==="string"&&g.t.trim()).slice(0,50).map(g=>({t:g.t.slice(0,120),b:Number.isFinite(+g.b)&&g.b!==null&&g.b!==""?Math.max(0,Math.round(+g.b)):null,done:!!g.done})):[];
+  return {id:String(id??v.id),name:String(v.name||"?").slice(0,80),day,month,year:v.year?+v.year:null,remind:+(v.remind??7),note:v.note?String(v.note).slice(0,200):"",group:GROUPS[v.group]?v.group:"autre",gifts,example:!!v.example};
+}
+function passGroup(x){return !groupFilter||gKey(x)===groupFilter}
+
+$("f-month").innerHTML=MONTHS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("");
+
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function startOfToday(){const d=new Date();d.setHours(0,0,0,0);return d}
+function isLeap(y){return (y%4===0&&y%100!==0)||y%400===0}
+function occurrence(it,y){ // 29 février → 28 février les années non bissextiles
+  let d=it.day; if(it.month===2&&d===29&&!isLeap(y)) d=28;
+  return new Date(y,it.month-1,d);
+}
+function nextInfo(it){
+  const t=startOfToday(); let y=t.getFullYear(); let occ=occurrence(it,y);
+  if(occ<t){y++;occ=occurrence(it,y)}
+  const days=Math.round((occ-t)/86400000);
+  const age=it.year?y-it.year:null;
+  return {occ,days,age};
+}
+function inLabel(n){return n===0?"Aujourd'hui":n===1?"Demain":`Dans ${n} jours`}
+function remindLabel(r){return r==0?"le jour même":r==1?"1 jour avant":r==7?"1 semaine avant":r==14?"2 semaines avant":r==30?"1 mois avant":`${r} jours avant`}
+
+function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600)}
+
+function render(){
+  const t=startOfToday();
+  $("todayLine").textContent=t.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const enriched=items.map(it=>({...it,...nextInfo(it)})).sort((a,b)=>a.days-b.days||a.name.localeCompare(b.name,"fr"));
+
+  // Alertes : dans la fenêtre de rappel choisie pour chaque personne
+  const due=enriched.filter(x=>x.days<=Math.max(+x.remind||0,0));
+  const A=$("alerts");
+  if(!items.length){A.innerHTML=`<div class="no-alert">Ajoutez un premier anniversaire : il apparaîtra ici quand la date approchera.</div>`}
+  else if(!due.length){
+    const n=enriched[0];
+    A.innerHTML=`<div class="no-alert">Aucune alerte pour l'instant. Prochain : <strong>${esc(n.name)}</strong>, ${esc(inLabel(n.days).toLowerCase())}.</div>`;
+  } else {
+    A.innerHTML=due.map(x=>{
+      const today=x.days===0;
+      const ageTxt=x.age!=null?(today?` fête ses ${x.age} ans`:` va avoir ${x.age} ans`):(today?" fête son anniversaire":"");
+      const when=today?"Aujourd'hui":`${inLabel(x.days)}, le ${x.occ.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}`;
+      return `<div class="alert ${today?"is-today":""}" role="${today?"alert":"status"}">
+        <div class="flame" aria-hidden="true">${today?"J":"J-"+x.days}</div>
+        <p><strong>${esc(x.name)}</strong>${esc(ageTxt)}${today?" 🎂":""}<br><span class="sub">${esc(when)}${x.note?" · "+esc(x.note):""}</span></p>
+      </div>`}).join("");
+  }
+  if(due.length) document.title=`(${due.length}) Mes anniversaires`; else document.title="Mes anniversaires";
+
+  renderCal();
+  // Liste
+  const q=$("search").value.trim().toLowerCase();
+  const shown=enriched.filter(x=>passGroup(x)).filter(x=>!q||x.name.toLowerCase().includes(q)||(x.note||"").toLowerCase().includes(q));
+  $("countLbl").textContent=items.length?`· ${items.length}`:"";
+  $("clearExamples").hidden=!items.some(x=>x.example);
+  $("exportAll").hidden=!(downloads&&items.length);
+  $("exportJson").hidden=!(downloads&&items.some(x=>!x.example));
+  $("importBtn").hidden=!store;
+  if(sheetId)renderGifts();
+  const L=$("list");
+  if(!items.length){L.innerHTML=`<div class="empty">Aucun anniversaire enregistré.<br>Utilisez le formulaire ci-dessus pour ajouter le premier.</div>`;return}
+  if(!shown.length){L.innerHTML=`<div class="empty">${q?`Aucun résultat pour « ${esc(q)} ».`:"Personne dans ce groupe."}</div>`;return}
+  const groups=[];
+  for(const x of shown){
+    const key=x.occ.getFullYear()+"-"+x.occ.getMonth();
+    let g=groups.find(g=>g.key===key); if(!g){g={key,label:MONTHS[x.occ.getMonth()],year:x.occ.getFullYear(),rows:[]};groups.push(g)}
+    g.rows.push(x);
+  }
+  L.innerHTML=groups.map(g=>`<div class="month"><h2>${g.label.charAt(0).toUpperCase()+g.label.slice(1)} <span>${g.year}</span></h2>
+    ${g.rows.map(x=>{
+      const soon=x.days<=Math.max(+x.remind||0,0);
+      const born=x.year?`né(e) en ${x.year}`:"année inconnue";
+      const age=x.age!=null?(x.days===0?`${x.age} ans aujourd'hui`:`aura ${x.age} ans`):"";
+      return `<div class="row ${x.days===0?"is-today":""}" data-id="${esc(x.id)}">
+        <div class="day"><b>${x.occ.getDate()}</b><small>${MON_S[x.occ.getMonth()]}</small></div>
+        <div class="who">
+          <div class="name">${esc(x.name)}${gChip(x)}${x.example?'<span class="chip">exemple</span>':""}</div>
+          <div class="meta"><span>${esc(age||born)}</span><span>Rappel ${esc(remindLabel(x.remind))}</span></div>
+          ${x.note?`<div class="note">${esc(x.note)}</div>`:""}
+        </div>
+        <div class="right">
+          <span class="count ${soon?"soon":""}">${esc(inLabel(x.days))}</span>
+          <div class="acts">
+            <button class="ghost small" data-act="sheet">Cadeaux · message${giftCount(x)}</button>
+            ${downloads?`<button class="ghost small" data-act="ics" aria-label="Ajouter ${esc(x.name)} à l'agenda">Agenda</button>`:""}
+            <button class="ghost small" data-act="edit">Modifier</button>
+            <button class="ghost small" data-act="del">Supprimer</button>
+          </div>
+        </div>
+        ${confirmId===x.id?`<div class="confirm">Supprimer ${esc(x.name)} ?
+          <button class="danger small" data-act="confirm-del">Oui, supprimer</button>
+          <button class="ghost small" data-act="cancel-del">Annuler</button></div>`:""}
+      </div>`}).join("")}
+  </div>`).join("");
+}
+
+// ----- Calendrier -----
+const DOW=["lun","mar","mer","jeu","ven","sam","dim"];
+let calY=new Date().getFullYear(), calM=new Date().getMonth(), selDay=new Date().getDate(), view="cal";
+try{view=localStorage.getItem("anniv-view")||"cal"}catch{}
+function setView(v){
+  view=v;try{localStorage.setItem("anniv-view",v)}catch{}
+  $("tabCal").setAttribute("aria-selected",String(v==="cal"));$("tabList").setAttribute("aria-selected",String(v==="list"));
+  $("calView").hidden=v!=="cal";$("list").hidden=v!=="list";$("search").hidden=v!=="list";
+}
+$("tabCal").onclick=()=>setView("cal");$("tabList").onclick=()=>setView("list");
+function moveMonth(d){calM+=d;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}selDay=null;renderCal()}
+$("calPrev").onclick=()=>moveMonth(-1);$("calNext").onclick=()=>moveMonth(1);
+$("calToday").onclick=()=>{const t=new Date();calY=t.getFullYear();calM=t.getMonth();selDay=t.getDate();renderCal()};
+function monthBirthdays(){
+  const map={};
+  for(const it of items){const o=occurrence(it,calY);if(o.getMonth()===calM&&passGroup(it)){(map[o.getDate()]??=[]).push({...it,age:it.year?calY-it.year:null})}}
+  for(const k in map)map[k].sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+  return map;
+}
+function renderCal(){
+  $("calTitle").textContent=`${MONTHS[calM]} ${calY}`;
+  const t=new Date(), isCur=t.getFullYear()===calY&&t.getMonth()===calM;
+  $("calToday").hidden=isCur;
+  const map=monthBirthdays(), first=(new Date(calY,calM,1).getDay()+6)%7, nDays=new Date(calY,calM+1,0).getDate();
+  let h=DOW.map(d=>`<div class="cal-dow" aria-hidden="true">${d}</div>`).join("");
+  for(let i=0;i<first;i++)h+=`<div class="cal-cell out" aria-hidden="true"></div>`;
+  for(let d=1;d<=nDays;d++){
+    const list=map[d]||[], cls=["cal-cell",list.length?"has":"",isCur&&d===t.getDate()?"is-today":"",d===selDay?"sel":""].join(" ");
+    const label=`${d} ${MONTHS[calM]}${list.length?" : "+list.map(x=>x.name).join(", "):""}`;
+    h+=`<button type="button" class="${cls}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${d}</span>${list.slice(0,2).map(x=>`<span class="cal-name" style="--gc:var(--g-${gKey(x)})">${esc(x.name)}</span>`).join("")}${list.length>2?`<span class="cal-more">+${list.length-2}</span>`:""}${list.length?`<span class="cal-dot" style="--gc:var(--g-${gKey(list[0])})"></span>`:""}</button>`;
+  }
+  $("calGrid").innerHTML=h;
+  const D=$("calDetail");
+  if(!selDay){const days=Object.keys(map).length;D.innerHTML=`<p>${days?"Touchez un jour coloré pour voir le détail.":"Aucun anniversaire ce mois-ci."}</p>`;return}
+  const list=map[selDay]||[];
+  const dateTxt=new Date(calY,calM,selDay).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  D.innerHTML=`<h3>${esc(dateTxt.charAt(0).toUpperCase()+dateTxt.slice(1))}</h3>`+(list.length?list.map(x=>`<div class="row" data-id="${esc(x.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div class="who"><div class="name">${esc(x.name)}${gChip(x)}${x.example?'<span class="chip">exemple</span>':""}</div><div class="meta"><span>${x.age!=null?esc(`${x.age} ans`):"âge inconnu"}</span><span>Rappel ${esc(remindLabel(x.remind))}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}</div><div class="acts"><button class="ghost small" data-act="sheet">Cadeaux · message${giftCount(x)}</button><button class="ghost small" data-act="edit">Modifier</button></div></div>`).join(""):`<p>Aucun anniversaire ce jour-là.</p>`);
+}
+$("calGrid").addEventListener("click",e=>{const c=e.target.closest("[data-day]");if(!c)return;selDay=+c.dataset.day;renderCal()});
+$("calDetail").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;const it=items.find(x=>x.id===b.closest(".row").dataset.id);if(!it)return;if(b.dataset.act==="edit")startEdit(it);else if(b.dataset.act==="sheet")openSheet(it.id)});
+$("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;groupFilter=b.dataset.g;for(const x of $("filters").children)x.setAttribute("aria-pressed",String(x===b));render()});
+setView(view);
+
+// ----- Formulaire -----
+function resetForm(){
+  editingId=null;$("form").reset();$("voiceBox").hidden=true;$("f-remind").value="7";$("f-group").value="autre";$("f-month").value=String(new Date().getMonth()+1);
+  $("submitBtn").textContent="Ajouter";$("formTitle").textContent="Ajouter un anniversaire";$("cancelEdit").hidden=true;$("formMsg").textContent="";
+}
+$("cancelEdit").onclick=resetForm;
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const name=$("f-name").value.trim(), day=+$("f-day").value, month=+$("f-month").value;
+  const yRaw=$("f-year").value.trim(), year=yRaw?+yRaw:null;
+  const msg=$("formMsg");
+  if(!name){msg.textContent="Indiquez un nom.";$("f-name").focus();return}
+  const maxDay=new Date(2024,month,0).getDate();
+  if(!day||day<1||day>maxDay){msg.textContent=`Le jour doit être entre 1 et ${maxDay} pour ${MONTHS[month-1]}.`;$("f-day").focus();return}
+  if(year!=null&&(year<1900||year>new Date().getFullYear())){msg.textContent="L'année doit être entre 1900 et cette année.";$("f-year").focus();return}
+  if(year!=null&&month===2&&day===29&&!isLeap(year)){msg.textContent=`${year} n'est pas une année bissextile.`;return}
+  const it={id:editingId||("b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,day,month,year,remind:+$("f-remind").value,note:$("f-note").value.trim(),group:$("f-group").value,gifts:(items.find(x=>x.id===editingId)||{}).gifts||[]};
+  const wasEdit=!!editingId;
+  try{await store.save(it);toast(wasEdit?"Anniversaire modifié":`${name} ajouté(e)`);resetForm()}
+  catch(err){msg.textContent=err&&err.code==="quota_exceeded"?"Le carnet est plein : supprimez quelques entrées.":"Enregistrement impossible pour le moment. Réessayez."}
+});
+
+$("list").addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const id=b.closest(".row").dataset.id, it=items.find(x=>x.id===id);if(!it)return;
+  const act=b.dataset.act;
+  if(act==="edit"){startEdit(it)}
+  else if(act==="del"){confirmId=id;render()}
+  else if(act==="cancel-del"){confirmId=null;render()}
+  else if(act==="confirm-del"){confirmId=null;try{await store.remove(id);toast("Supprimé")}catch{toast("Suppression impossible, réessayez")}}
+  else if(act==="sheet"){openSheet(id)}
+  else if(act==="ics"){saveIcs([it],`anniversaire-${slug(it.name)}.ics`)}
+});
+function startEdit(it){
+    editingId=it.id;$("f-name").value=it.name;$("f-day").value=it.day;$("f-month").value=String(it.month);
+    $("f-year").value=it.year||"";$("f-remind").value=String(it.remind??7);$("f-note").value=it.note||"";$("f-group").value=gKey(it);
+    $("submitBtn").textContent="Enregistrer";$("formTitle").textContent=`Modifier ${it.name}`;$("cancelEdit").hidden=false;
+    $("form").scrollIntoView({behavior:"smooth",block:"center"});$("f-name").focus({preventScroll:true});
+}
+$("search").addEventListener("input",render);
+$("clearExamples").onclick=async()=>{for(const x of items.filter(x=>x.example)){try{await store.remove(x.id)}catch{}}toast("Exemples supprimés")};
+$("exportAll").onclick=()=>saveIcs(items,"anniversaires.ics");
+$("exportJson").onclick=async()=>{
+  const data=items.filter(x=>!x.example).map(({id,name,day,month,year,remind,note,group,gifts})=>({id,name,day,month,year,remind,note,group,gifts}));
+  try{await downloads.save({filename:"anniversaires.json",data:new Blob([JSON.stringify(data,null,2)],{type:"application/json"})});toast(localMode?"Sauvegardé. Déposez ce fichier sur GitHub pour les notifications.":"Sauvegarde enregistrée")}
+  catch(e){if(e&&e.code!=="dismissed"&&e.code!=="declined")toast("Téléchargement impossible")}
+};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  let arr;try{arr=JSON.parse(await f.text())}catch{toast("Ce fichier n'est pas une sauvegarde valide.");return}
+  if(!Array.isArray(arr)){toast("Ce fichier n'est pas une sauvegarde valide.");return}
+  let n=0;
+  for(const v of arr){const it=normalize(v,v&&v.id?String(v.id).replace(/[^\w-]/g,"").slice(0,40)||null:null);if(!it)continue;if(!it.id||it.id==="null")it.id="b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);it.example=false;try{await store.save(it);n++}catch{}}
+  toast(n?`${n} anniversaire${n>1?"s":""} restauré${n>1?"s":""}`:"Aucun anniversaire trouvé dans ce fichier.");
+});
+
+// ----- Fiche : idées cadeaux et message -----
+function giftCount(x){const n=(x.gifts||[]).filter(g=>!g.done).length;return n?` (${n})`:""}
+function curSheetItem(){return items.find(x=>x.id===sheetId)}
+let msgIdx=0, lastFocus=null;
+function openSheet(id){
+  const it=items.find(x=>x.id===id);if(!it)return;
+  sheetId=id;lastFocus=document.activeElement;msgIdx=0;
+  const n=nextInfo(it);
+  $("sheetTitle").textContent=it.name;
+  $("sheetSub").textContent=`${GROUPS[gKey(it)]} · ${n.occ.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} · ${inLabel(n.days).toLowerCase()}${n.age!=null?` · ${n.age} ans`:""}`;
+  $("msgTone").value=gKey(it)==="travail"?"formel":"affectueux";
+  $("msgText").value=makeMessage(it);$("msgStatus").textContent="";
+  $("msgClaude").hidden=!sampleApi;
+  renderGifts();$("sheetBg").hidden=false;$("sheetClose").focus();
+}
+function closeSheet(){sheetId=null;$("sheetBg").hidden=true;try{lastFocus&&lastFocus.focus()}catch{}}
+$("sheetClose").onclick=closeSheet;
+$("sheetBg").addEventListener("click",e=>{if(e.target===$("sheetBg"))closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sheetId)closeSheet()});
+function renderGifts(){
+  const it=curSheetItem();if(!it){closeSheet();return}
+  const g=it.gifts||[];
+  $("giftList").innerHTML=g.length?g.map((x,i)=>`<li class="gift ${x.done?"done":""}"><input type="checkbox" id="gift-${i}" data-i="${i}" ${x.done?"checked":""} aria-label="Acheté : ${esc(x.t)}"><label for="gift-${i}" class="t" style="color:inherit;font-size:inherit;font-weight:400">${esc(x.t)}</label><span class="b">${x.b!=null?esc(x.b+" €"):""}</span><button type="button" class="ghost small" data-del="${i}" aria-label="Retirer ${esc(x.t)}">Retirer</button></li>`).join(""):`<li class="gift-sum">Aucune idée pour l'instant.${it.note?" Note : "+esc(it.note):""}</li>`;
+  const total=g.filter(x=>x.b!=null).reduce((s,x)=>s+x.b,0), bought=g.filter(x=>x.done).length;
+  $("giftSum").textContent=g.length?`${bought} acheté${bought>1?"s":""} sur ${g.length}${total?` · budget total ${total} €`:""}`:"";
+}
+async function saveGifts(gifts){const it=curSheetItem();if(!it)return;try{await store.save({...it,gifts})}catch{toast("Enregistrement impossible, réessayez")}}
+$("giftForm").addEventListener("submit",async e=>{
+  e.preventDefault();const it=curSheetItem();if(!it)return;
+  const t=$("g-text").value.trim();if(!t){$("g-text").focus();return}
+  const bRaw=$("g-budget").value.trim();
+  await saveGifts([...(it.gifts||[]),{t:t.slice(0,120),b:bRaw?Math.max(0,Math.round(+bRaw)):null,done:false}]);
+  $("g-text").value="";$("g-budget").value="";$("g-text").focus();
+});
+$("giftList").addEventListener("change",e=>{const c=e.target.closest("input[data-i]");if(!c)return;const it=curSheetItem();const g=(it.gifts||[]).map(x=>({...x}));const i=+c.dataset.i;if(g[i]){g[i].done=c.checked;saveGifts(g)}});
+$("giftList").addEventListener("click",e=>{const b=e.target.closest("button[data-del]");if(!b)return;const it=curSheetItem();const g=(it.gifts||[]).filter((_,i)=>i!==+b.dataset.del);saveGifts(g)});
+
+const TEMPLATES={
+  affectueux:[
+    (p,a)=>`Joyeux anniversaire ${p} ! ${a?a+" ans, ça se fête ! ":""}Je te souhaite une journée pleine de joie, entouré(e) de ceux que tu aimes. Gros bisous !`,
+    (p)=>`Bon anniversaire ${p} ! Merci d'être toi, tout simplement. Que cette nouvelle année t'apporte plein de bonheur.`,
+    (p)=>`${p}, joyeux anniversaire ! Je pense fort à toi aujourd'hui. Profite bien de ta journée, tu le mérites.`],
+  drole:[
+    (p,a)=>`Joyeux anniversaire ${p} ! ${a?a+" ans ! ":""}Pas de panique : tu ne vieillis pas, tu prends de la valeur, comme un bon vin.`,
+    (p)=>`Bon anniversaire ${p} ! Souffle bien toutes tes bougies… et garde le numéro des pompiers à portée de main.`,
+    (p)=>`${p}, encore un an de plus et toujours aussi génial(e) ! Joyeux anniversaire, la légende continue.`],
+  formel:[
+    (p)=>`Bonjour ${p}, je vous souhaite un très joyeux anniversaire et une excellente année à venir.`,
+    (p)=>`Joyeux anniversaire ${p} ! Tous mes vœux de bonheur et de réussite pour cette nouvelle année.`,
+    (p)=>`${p}, je vous adresse mes meilleurs vœux pour votre anniversaire. Belle journée à vous !`]
+};
+function makeMessage(it){
+  const list=TEMPLATES[$("msgTone").value]||TEMPLATES.affectueux;
+  const first=it.name.replace(/\s*\(exemple\)\s*/i,"").split(" ")[0];
+  return list[msgIdx%list.length](first,nextInfo(it).age);
+}
+$("msgTone").addEventListener("change",()=>{msgIdx=0;const it=curSheetItem();if(it)$("msgText").value=makeMessage(it)});
+$("msgNext").onclick=()=>{msgIdx++;const it=curSheetItem();if(it)$("msgText").value=makeMessage(it)};
+$("msgCopy").onclick=()=>{
+  const ta=$("msgText");
+  const done=()=>$("msgStatus").textContent="Copié, vous pouvez le coller dans un SMS.";
+  try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();$("msgStatus").textContent="Texte sélectionné : copiez-le avec votre appareil."})}
+  catch{ta.select();$("msgStatus").textContent="Texte sélectionné : copiez-le avec votre appareil."}
+};
+let msgAbort=null;
+$("msgClaude").onclick=async()=>{
+  const it=curSheetItem();if(!it||!sampleApi)return;
+  if(msgAbort){msgAbort.abort();msgAbort=null}
+  msgAbort=new AbortController();
+  const n=nextInfo(it), tone={affectueux:"affectueux et chaleureux",drole:"drôle et léger",formel:"poli et formel (vouvoiement)"}[$("msgTone").value];
+  const prompt=`Écris un message d'anniversaire en français, ton ${tone}, de 2 à 4 phrases, à envoyer par SMS.
+Destinataire : ${it.name.replace(/\s*\(exemple\)\s*/i,"")}${n.age!=null?`, qui va avoir ${n.age} ans`:""}. Relation : ${GROUPS[gKey(it)]}.${it.note?` Ce qu'on sait de cette personne : ${it.note}.`:""}
+Réponds uniquement par le message, sans guillemets ni introduction.`;
+  $("msgStatus").textContent="Claude écrit…";$("msgClaude").disabled=true;
+  try{
+    const r=await sampleApi(prompt,{modelTier:"quick",cache:false,signal:msgAbort.signal,onText:({text})=>{$("msgText").value=text}});
+    $("msgText").value=r.text.trim();$("msgStatus").textContent="";
+  }catch(e){
+    if(e&&e.code==="not_granted"){sampleApi=null;$("msgClaude").hidden=true;$("msgStatus").textContent=""}
+    else if(e&&e.name==="AbortError"){}
+    else $("msgStatus").textContent=e&&e.code==="rate_limited"?"Trop de demandes, réessayez dans un moment.":"Claude n'a pas pu écrire le message.";
+  }finally{$("msgClaude").disabled=false}
+};
+
+// ----- Dictée : comprendre une phrase en français -----
+const MONTH_RE="janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre";
+const MONTH_KEYS=["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"];
+const NUMW={"premier":1,"un":1,"une":1,"deux":2,"trois":3,"quatre":4,"cinq":5,"six":6,"sept":7,"huit":8,"neuf":9,"dix":10,"onze":11,"douze":12,"treize":13,"quatorze":14,"quinze":15,"seize":16,"dix-sept":17,"dix-huit":18,"dix-neuf":19,"vingt":20,"vingt et un":21,"vingt-et-un":21,"vingt-deux":22,"vingt-trois":23,"vingt-quatre":24,"vingt-cinq":25,"vingt-six":26,"vingt-sept":27,"vingt-huit":28,"vingt-neuf":29,"trente":30,"trente et un":31,"trente-et-un":31};
+const NUMW_RE=Object.keys(NUMW).sort((a,b)=>b.length-a.length).map(k=>k.replace(/ /g,"[ -]")).join("|");
+function deaccent(s){return s.normalize("NFD").replace(/[̀-ͯ]/g,"")}
+function parseSpoken(raw){
+  const text=raw.replace(/\s+/g," ").trim(); const low=text.toLowerCase();
+  const out={};
+  const m=new RegExp(`(\\d{1,2}|1er|${NUMW_RE})\\s+(?:de\\s+)?(${MONTH_RE})\\b`,"i").exec(low);
+  if(m){
+    const d=m[1]; out.day=/^\d/.test(d)?parseInt(d,10):(NUMW[d]??NUMW[d.replace(/-/g," ")]??NUMW[d.replace(/ /g,"-")]);
+    out.month=MONTH_KEYS.indexOf(deaccent(m[2]))+1;
+    let name=text.slice(0,m.index);
+    name=name.replace(/^\s*(ajoute[rz]?|enregistre[rz]?|nouvel?|c'est)\b/i,"")
+             .replace(/\b(l'|l’)?anniversaire( de| d'| d’)?/i,"")
+             .replace(/[,;:.\s]+(n[ée]e?|est|le|du|c'est)?[\s,]*(n[ée]e?)?[\s,]*(le)?\s*$/i,"")
+             .replace(/^[\s,;:.]+|[\s,;:.]+$/g,"");
+    if(name) out.name=name.split(" ").map(w=>w?w.charAt(0).toUpperCase()+w.slice(1):w).join(" ");
+    const after=low.slice(m.index+m[0].length);
+    const y=/^[\s,]*(?:en\s+)?(19\d\d|20\d\d)\b/.exec(after); if(y) out.year=+y[1];
+  }
+  const R=[[/(le )?jour m[êe]me|jour j\b/,0],[/la veille|(\b1|\bun) jour avant/,1],[/(\b3|trois) jours/,3],[/(\b1|une) semaine|\b7 jours|sept jours|huit jours/,7],[/(\b2|deux) semaines|\b1[45] jours|quinze jours|quatorze jours/,14],[/(\b1|un) mois/,30]];
+  for(const [re,v] of R){if(re.test(low)){out.remind=v;break}}
+  const n=/(?:id[ée]es? (?:de )?cadeaux?|note|il aime|elle aime)\s*:?\s*(.+)$/i.exec(text);
+  if(n){let note=n[1].replace(/[,;]?\s*(rappel|pr[ée]viens|me pr[ée]venir).*$/i,"").trim();if(/aime/i.test(n[0]))note="Aime "+note;if(note)out.note=note.charAt(0).toUpperCase()+note.slice(1)}
+  return out;
+}
+function applySpoken(text){
+  const p=parseSpoken(text), set=(id,v)=>{const el=$(id);el.value=v;el.classList.add("filled");setTimeout(()=>el.classList.remove("filled"),2500)};
+  if(p.name)set("f-name",p.name);
+  if(p.day)set("f-day",p.day);
+  if(p.month)set("f-month",String(p.month));
+  if(p.year)set("f-year",p.year);
+  if(p.remind!=null)set("f-remind",String(p.remind));
+  if(p.note)set("f-note",p.note);
+  const missing=[!p.name&&"le nom",!(p.day&&p.month)&&"la date"].filter(Boolean);
+  $("voiceHint").textContent=missing.length?`Je n'ai pas compris ${missing.join(" ni ")}. Complétez à la main ou réessayez.`:"Vérifiez puis appuyez sur Ajouter.";
+}
+
+function quickFill(){const v=$("f-quick").value.trim();if(!v){$("f-quick").focus();return}heard=v;$("voiceBox").hidden=false;$("voiceHeard").textContent="« "+v+" »";applySpoken(v);$("f-quick").value=""}
+$("quickBtn").addEventListener("click",quickFill);
+$("f-quick").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();quickFill()}});
+
+// Moteur de dictée : celui de Claude dans l'artefact, celui du navigateur ailleurs
+let voice=null, listening=false, heard="";
+function setListening(on){
+  listening=on;$("micBtn").classList.toggle("listening",on);$("micBtn").setAttribute("aria-pressed",String(on));
+  $("micLbl").textContent=on?"Arrêter":"Dicter";
+}
+function onHeard(partial){$("voiceBox").hidden=false;$("voiceHeard").textContent="« "+(heard+(partial?" "+partial:"")).trim()+" »"}
+function finishVoice(){setListening(false);if(heard.trim())applySpoken(heard)}
+$("micBtn").addEventListener("click",()=>{
+  if(!voice)return;
+  if(listening){voice.stop();return}
+  heard="";$("voiceBox").hidden=false;$("voiceHeard").textContent="J'écoute…";
+  $("voiceHint").textContent="Dites par exemple : « Sophie Martin, 12 avril 1990, une semaine avant, idée cadeau un livre »";
+  setListening(true);
+  try{voice.start()}catch(e){setListening(false);$("voiceHint").textContent="Le micro n'a pas pu démarrer."}
+});
+function setupBrowserVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR)return;
+  const rec=new SR(); rec.lang="fr-FR"; rec.interimResults=true; rec.continuous=false;
+  rec.onresult=e=>{let fin="",part="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else part+=r[0].transcript}if(fin)heard+=" "+fin;onHeard(part)};
+  rec.onerror=e=>{$("voiceHint").textContent=e.error==="not-allowed"?"Autorisez le micro dans votre navigateur pour dicter.":e.error==="no-speech"?"Je n'ai rien entendu, réessayez.":"La dictée a échoué, réessayez."};
+  rec.onend=finishVoice;
+  voice={start:()=>rec.start(),stop:()=>rec.stop()}; $("micBtn").hidden=false;
+}
+async function setupClaudeVoice(claude){
+  let d=null;try{d=await claude.use("dictation")}catch{}
+  if(!d)return;
+  d.onPartial(({text})=>onHeard(text));
+  d.onFinal(({text})=>{heard+=" "+text;onHeard("")});
+  d.onState(({state,reason})=>{if(state==="idle"&&listening){finishVoice();if(reason==="not_granted")$("micBtn").hidden=true}});
+  voice={start:()=>{d.start().catch(e=>{setListening(false);if(e&&e.code==="not_granted"){$("micBtn").hidden=true;$("voiceBox").hidden=true}else $("voiceHint").textContent="Le micro n'a pas pu démarrer, réessayez."})},stop:()=>{d.stop().catch(()=>{})}};
+  $("micBtn").hidden=false;
+}
+
+// ----- Export agenda (.ics) : événement annuel + alarme -----
+function slug(s){return s.normalize("NFD").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"anniversaire"}
+function pad(n){return String(n).padStart(2,"0")}
+function icsText(s){return String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n")}
+function buildIcs(list){
+  const now=new Date(), stamp=now.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Mes anniversaires//FR","CALSCALE:GREGORIAN"];
+  for(const it of list){
+    const y=it.year||now.getFullYear();
+    let d=it.day, m=it.month, rule="RRULE:FREQ=YEARLY";
+    if(m===2&&d===29){rule="RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1"}
+    const start=`${y}${pad(m)}${pad(d)}`;
+    const e=new Date(y,m-1,d+1), end=`${e.getFullYear()}${pad(e.getMonth()+1)}${pad(e.getDate())}`;
+    const r=+it.remind||0;
+    const trig=r===0?"PT9H":(r===1?"-PT15H":`-P${r-1}DT15H`); // 9h00 le jour J, ou 9h00 r jours avant
+    lines.push("BEGIN:VEVENT",`UID:${it.id}@mes-anniversaires`,`DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${start}`,`DTEND;VALUE=DATE:${end}`,rule,
+      `SUMMARY:${icsText("Anniversaire de "+it.name)}`, it.note?`DESCRIPTION:${icsText(it.note)}`:null,
+      "TRANSP:TRANSPARENT");
+    // Toujours une alerte la veille à 9h, plus le délai choisi s'il est différent
+    const trigs=["-PT15H"]; if(r!==1) trigs.push(trig);
+    for(const tg of trigs) lines.push("BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${icsText("Anniversaire de "+it.name)}`,`TRIGGER:${tg}`,"END:VALARM");
+    lines.push("END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.filter(Boolean).join("\r\n");
+}
+async function saveIcs(list,filename){
+  if(!downloads)return;
+  try{await downloads.save({filename,data:new Blob([buildIcs(list)],{type:"text/calendar"})});toast("Fichier agenda enregistré")}
+  catch(e){if(e&&e.code!=="dismissed"&&e.code!=="declined")toast("Téléchargement impossible")}
+}
+
+// ----- Stockage : base de l'artefact, sinon ce navigateur -----
+function setStatus(t){$("syncStatus").textContent=t}
+function useLocal(reason){
+  localMode=true;
+  const KEY="mes-anniversaires-v1";
+  try{items=(JSON.parse(localStorage.getItem(KEY)||"[]")||[]).map(v=>normalize(v,v&&v.id)).filter(Boolean)}catch{items=[]}
+  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch{}};
+  store={async save(it){const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=it;else items.push(it);persist();render()},
+         async remove(id){items=items.filter(x=>x.id!==id);persist();render()}};
+  setStatus(reason||"Enregistré dans ce navigateur uniquement");render();
+}
+async function init(){
+  resetForm();render();
+  const claude=window.claude;
+  if(!claude||!claude.use){
+    downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}};
+    setupBrowserVoice();useLocal("Enregistré dans ce navigateur");return}
+  setupClaudeVoice(claude);
+  claude.use("sample").then(sm=>{sampleApi=sm;if(sheetId)$("msgClaude").hidden=!sm}).catch(()=>{});
+  claude.use("downloads").then(d=>{downloads=d;render()}).catch(()=>{});
+  let db=null;try{db=await claude.use("db")}catch{}
+  if(!db){useLocal();return}
+  const col=db.collection("birthdays");
+  store={async save(it){const {id,...body}=it;await col.doc(id).set(body)},async remove(id){await col.doc(id).delete()}};
+  const timer=setTimeout(()=>setStatus("Connexion lente : les données peuvent ne pas être à jour"),10000);
+  col.onSnapshot(snap=>{
+    items=snap.docs.map(d=>normalize(d.data(),d.id)).filter(Boolean);
+    if(!snap.metadata.fromCache){clearTimeout(timer);setStatus("Synchronisé sur tous vos appareils")}
+    render();
+  },err=>{clearTimeout(timer);if(err.code==="revoked"||err.code==="not_granted"){useLocal()}else setStatus("Données inaccessibles pour le moment")});
+}
+init();
+// Recalcule les alertes à minuit et quand on revient sur la page
+setInterval(render,60*60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+</script>
+
+</body>
+</html>
