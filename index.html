@@ -125,7 +125,7 @@ textarea{resize:vertical;min-height:44px}
 .cal-head button{font-size:1.2rem;line-height:1;padding:6px 14px}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal-dow{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:center;font-weight:600;padding-bottom:2px}
-.cal-cell{min-height:72px;min-width:0;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:4px 5px;display:flex;flex-direction:column;gap:2px;text-align:left;font-weight:400;color:var(--ink);cursor:pointer}
+.cal-cell{min-height:92px;min-width:0;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:4px 5px;display:flex;flex-direction:column;gap:2px;text-align:left;font-weight:400;color:var(--ink);cursor:pointer}
 .cal-cell.out{visibility:hidden}
 .cal-cell .n{font-size:.8rem;font-weight:600;font-variant-numeric:tabular-nums}
 .cal-cell.is-today .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink)}
@@ -137,15 +137,17 @@ textarea{resize:vertical;min-height:44px}
 .cal-detail{display:flex;flex-direction:column;gap:8px}
 .cal-detail h3{font-size:.95rem;font-weight:700}
 .cal-detail p{margin:0;color:var(--muted);font-size:.9rem}
-.nm-first{display:none}
 @media (max-width:560px){
-  .cal-grid{gap:3px}
-  .cal-cell{min-height:58px;padding:3px 1px;gap:2px;align-items:stretch}
-  .cal-cell .n{align-self:center;font-size:.72rem}
-  .cal-name{font-size:.58rem;line-height:1.15;padding:1px 1px 1px 2px;border-left-width:2px;border-radius:3px;letter-spacing:-.01em;
-    white-space:normal;overflow-wrap:anywhere;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-overflow:clip}
-  .nm-full{display:none}.nm-first{display:inline}
-  .cal-more{font-size:.6rem;text-align:center}
+  /* Calendrier presque bord à bord pour laisser de la place aux noms */
+  #calView{margin-left:calc(4px - max(16px, env(safe-area-inset-left, 0px)));margin-right:calc(4px - max(16px, env(safe-area-inset-right, 0px)));padding:12px 4px;border-radius:10px}
+  #calView .cal-head,#calView .cal-detail{padding-inline:8px}
+  .cal-grid{gap:2px}
+  .cal-cell{min-height:84px;padding:3px 1px;gap:2px;align-items:stretch;border-radius:6px}
+  .cal-cell .n{align-self:center;font-size:.75rem}
+  .cal-name{font-size:.66rem;line-height:1.15;padding:1px 1px 1px 3px;border-left-width:2px;border-radius:3px;
+    white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-overflow:clip}
+  .cal-more{font-size:.62rem;text-align:center}
+}
 }
 /* Groupes, fiche, cadeaux */
 .gchip{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;color:var(--gc);vertical-align:1px;margin-left:6px}
@@ -464,7 +466,7 @@ function renderCal(){
   for(let d=1;d<=nDays;d++){
     const list=map[d]||[], cls=["cal-cell",list.length?"has":"",isCur&&d===t.getDate()?"is-today":"",d===selDay?"sel":""].join(" ");
     const label=`${d} ${MONTHS[calM]}${list.length?" : "+list.map(x=>x.name).join(", "):""}`;
-    h+=`<button type="button" class="${cls}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${d}</span>${list.slice(0,2).map(x=>`<span class="cal-name" style="--gc:var(--g-${gKey(x)})"><span class="nm-full">${esc(x.name)}</span><span class="nm-first">${esc(x.name.split(" ")[0])}</span></span>`).join("")}${list.length>2?`<span class="cal-more">+${list.length-2}</span>`:""}${list.length?`<span class="cal-dot" style="--gc:var(--g-${gKey(list[0])})"></span>`:""}</button>`;
+    h+=`<button type="button" class="${cls}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${d}</span>${list.slice(0,3).map(x=>`<span class="cal-name" style="--gc:var(--g-${gKey(x)})">${esc(x.name)}</span>`).join("")}${list.length>3?`<span class="cal-more">+${list.length-3}</span>`:""}${list.length?`<span class="cal-dot" style="--gc:var(--g-${gKey(list[0])})"></span>`:""}</button>`;
   }
   $("calGrid").innerHTML=h;
   const D=$("calDetail");
