@@ -72,6 +72,7 @@ public class ReminderWorker extends Worker {
                 int day = o.optInt("day", 0), month = o.optInt("month", 0);
                 if (day < 1 || month < 1 || month > 12) continue;
                 int remind = o.optInt("remind", 1);
+                if (remind < 0) continue; // « Ne pas me prévenir »
                 int year = o.isNull("year") ? 0 : o.optInt("year", 0);
 
                 LocalDate next = occurrence(day, month, today.getYear());
