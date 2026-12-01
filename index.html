@@ -1448,15 +1448,6 @@ function setupBrowserVoice(){
   rec.onend=finishVoice;
   voice={start:()=>rec.start(),stop:()=>rec.stop()}; $("micBtn").hidden=false;
 }
-async function setupClaudeVoice(claude){
-  let d=null;try{d=await claude.use("dictation")}catch{}
-  if(!d)return;
-  d.onPartial(({text})=>onHeard(text));
-  d.onFinal(({text})=>{heard+=" "+text;onHeard("")});
-  d.onState(({state,reason})=>{if(state==="idle"&&listening){finishVoice();if(reason==="not_granted")$("micBtn").hidden=true}});
-  voice={start:()=>{d.start().catch(e=>{setListening(false);if(e&&e.code==="not_granted"){$("micBtn").hidden=true;$("voiceBox").hidden=true}else $("voiceHint").textContent="Le micro n'a pas pu démarrer, réessayez."})},stop:()=>{d.stop().catch(()=>{})}};
-  $("micBtn").hidden=false;
-}
 
 // ----- Export agenda (.ics) : événement annuel + alarme -----
 function slug(s){return s.normalize("NFD").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"anniversaire"}
