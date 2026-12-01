@@ -623,6 +623,7 @@ $("msgNext").onclick=()=>{msgIdx++;const it=curSheetItem();if(it)$("msgText").va
 $("msgCopy").onclick=()=>{
   const ta=$("msgText");
   const done=()=>$("msgStatus").textContent="Copié, vous pouvez le coller dans un SMS.";
+  try{if(window.AndroidBridge&&AndroidBridge.copyText){AndroidBridge.copyText(ta.value);done();return}}catch{}
   try{navigator.clipboard.writeText(ta.value).then(done,()=>{ta.select();$("msgStatus").textContent="Texte sélectionné : copiez-le avec votre appareil."})}
   catch{ta.select();$("msgStatus").textContent="Texte sélectionné : copiez-le avec votre appareil."}
 };
@@ -761,7 +762,9 @@ function useLocal(reason){
   localMode=true;
   const KEY="mes-anniversaires-v1";
   try{items=(JSON.parse(localStorage.getItem(KEY)||"[]")||[]).map(v=>normalize(v,v&&v.id)).filter(Boolean)}catch{items=[]}
-  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch{}};
+  const syncAndroid=()=>{try{if(window.AndroidBridge&&AndroidBridge.syncBirthdays)AndroidBridge.syncBirthdays(JSON.stringify(items))}catch{}};
+  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch{}syncAndroid()};
+  syncAndroid();
   store={async save(it){const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=it;else items.push(it);persist();render()},
          async remove(id){items=items.filter(x=>x.id!==id);persist();render()}};
   setStatus(reason||"Enregistré dans ce navigateur uniquement");render();
@@ -770,8 +773,15 @@ async function init(){
   resetForm();render();
   const claude=window.claude;
   if(!claude||!claude.use){
-    downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}};
-    setupBrowserVoice();useLocal("Enregistré dans ce navigateur");return}
+    if(window.AndroidBridge&&AndroidBridge.saveFile){
+      downloads={save:async({filename,data})=>{
+        const b64=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=ko;r.readAsDataURL(data)});
+        if(!AndroidBridge.saveFile(filename,data.type||"application/octet-stream",b64))throw {code:"failed"};
+      }};
+    } else {
+      downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}};
+    }
+    setupBrowserVoice();useLocal("Enregistré sur cet appareil");return}
   setupClaudeVoice(claude);
   claude.use("sample").then(sm=>{sampleApi=sm;if(sheetId)$("msgClaude").hidden=!sm}).catch(()=>{});
   claude.use("downloads").then(d=>{downloads=d;render()}).catch(()=>{});
