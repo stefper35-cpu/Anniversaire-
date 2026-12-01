@@ -59,6 +59,7 @@ public class ReminderWorker extends Worker {
     @Override
     public Result doWork() {
         Context ctx = getApplicationContext();
+        BirthdayWidget.updateAll(ctx); // le widget change de jour
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         LocalDate today = LocalDate.now();
         if (today.toString().equals(prefs.getString(KEY_LAST, ""))) return Result.success();

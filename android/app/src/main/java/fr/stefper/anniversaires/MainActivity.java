@@ -167,6 +167,7 @@ public class MainActivity extends Activity {
         public void syncBirthdays(String json) {
             getSharedPreferences(ReminderWorker.PREFS, Context.MODE_PRIVATE)
                     .edit().putString(ReminderWorker.KEY_LIST, json).apply();
+            BirthdayWidget.updateAll(MainActivity.this);
         }
 
         @JavascriptInterface
