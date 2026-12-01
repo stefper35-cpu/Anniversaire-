@@ -378,6 +378,15 @@ input,select,textarea{border-radius:12px}
 .avatar-btn{position:relative;padding:0;background:none;border-radius:50%;flex:none}
 .avatar-btn .cam{position:absolute;right:-4px;bottom:-4px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:0 2px 8px var(--glow);font-size:.85rem}
 .row .avatar{width:40px;height:40px;font-size:.9rem}
+/* Date du jour façon éphéméride */
+#tab-home header{flex-wrap:nowrap;align-items:center}
+#tab-home header>div:first-child{min-width:0}
+.leaf{flex:none;width:92px;border-radius:18px;background:var(--surface);box-shadow:0 8px 24px var(--glow);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;transform:rotate(3deg)}
+.leaf-m{width:100%;padding:5px 4px;background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+.leaf-d{font-family:var(--font-display);font-size:2.9rem;font-weight:700;line-height:1;padding-top:6px;color:var(--ink);font-variant-numeric:tabular-nums}
+.leaf-w{font-size:.8rem;font-weight:600;color:var(--pink);text-transform:capitalize;padding:2px 4px 8px}
+@media (max-width:380px){.leaf{width:80px}.leaf-d{font-size:2.4rem}}
+.home-title{font-size:clamp(1.7rem,7.2vw,2.8rem)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 </style>
 </head>
@@ -386,10 +395,13 @@ input,select,textarea{border-radius:12px}
 <div class="wrap" id="tab-home">
   <header>
     <div>
-      <div class="eyebrow">Carnet d'anniversaires</div>
-      <h1><span class="rainbow">Mes anniversaires</span> <span class="wiggle" aria-hidden="true">🎈</span></h1>
+      <h1 class="home-title"><span class="rainbow">Mes</span> <span style="white-space:nowrap"><span class="rainbow">anniversaires</span>&nbsp;<span class="wiggle" aria-hidden="true">🎈</span></span></h1>
     </div>
-    <div class="today-line" id="todayLine"></div>
+    <div class="leaf" id="todayLeaf" role="img">
+      <span class="leaf-m" id="leafMonth"></span>
+      <span class="leaf-d" id="leafDay"></span>
+      <span class="leaf-w" id="leafWeek"></span>
+    </div>
   </header>
   <div class="bunting" aria-hidden="true"></div>
   <div class="scene" id="scene" hidden></div>
@@ -648,7 +660,10 @@ function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTim
 
 function render(){
   const t=startOfToday();
-  $("todayLine").textContent=t.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  $("leafMonth").textContent=MONTHS[t.getMonth()];
+  $("leafDay").textContent=t.getDate();
+  $("leafWeek").textContent=t.toLocaleDateString("fr-FR",{weekday:"long"});
+  $("todayLeaf").setAttribute("aria-label","Aujourd'hui, "+t.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));
   const enriched=items.map(it=>({...it,...nextInfo(it)})).sort((a,b)=>a.days-b.days||a.name.localeCompare(b.name,"fr"));
 
   // Alertes : dans la fenêtre de rappel choisie pour chaque personne
