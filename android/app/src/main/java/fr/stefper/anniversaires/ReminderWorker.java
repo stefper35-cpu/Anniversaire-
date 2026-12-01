@@ -72,13 +72,22 @@ public class ReminderWorker extends Worker {
                 int day = o.optInt("day", 0), month = o.optInt("month", 0);
                 if (day < 1 || month < 1 || month > 12) continue;
                 int remind = o.optInt("remind", 1);
-                if (remind < 0) continue; // « Ne pas me prévenir »
+                JSONArray reminds = o.optJSONArray("reminds");
+                if (reminds == null && remind < 0) continue; // « Ne pas me prévenir »
                 int year = o.isNull("year") ? 0 : o.optInt("year", 0);
 
                 LocalDate next = occurrence(day, month, today.getYear());
                 if (next.isBefore(today)) next = occurrence(day, month, today.getYear() + 1);
                 long days = ChronoUnit.DAYS.between(today, next);
-                if (days != 0 && days != 1 && !(remind >= 2 && days == remind)) continue;
+                boolean hit;
+                if (reminds != null) {
+                    // Rappels choisis par la personne (plusieurs possibles)
+                    hit = false;
+                    for (int k = 0; k < reminds.length(); k++) if (reminds.optInt(k, -99) == days) hit = true;
+                } else {
+                    hit = days == 0 || days == 1 || (remind >= 2 && days == remind);
+                }
+                if (!hit) continue;
 
                 String when = days == 0 ? "Aujourd'hui" : days == 1 ? "Demain" : "Dans " + days + " jours";
                 String age = year > 0 ? " (" + (next.getYear() - year) + " ans)" : "";

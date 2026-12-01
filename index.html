@@ -495,20 +495,17 @@ input,select,textarea{border-radius:12px}
         </select>
       </div>
       <div class="full field">
-        <span class="lbl" id="lblRemind">🔔 Me prévenir</span>
-        <div class="chips" id="remindChips" role="radiogroup" aria-labelledby="lblRemind">
-          <button type="button" role="radio" data-v="0">Le jour J</button>
-          <button type="button" role="radio" data-v="1">La veille</button>
-          <button type="button" role="radio" data-v="3">3 jours</button>
-          <button type="button" role="radio" data-v="7">1 semaine</button>
-          <button type="button" role="radio" data-v="14">2 semaines</button>
-          <button type="button" role="radio" data-v="30">1 mois</button>
-          <button type="button" role="radio" data-v="-1">Jamais</button>
+        <span class="lbl" id="lblRemind">🔔 Me prévenir <small>plusieurs choix possibles</small></span>
+        <div class="chips" id="remindChips" role="group" aria-labelledby="lblRemind">
+          <button type="button" role="checkbox" data-v="0">Le jour J</button>
+          <button type="button" role="checkbox" data-v="1">La veille</button>
+          <button type="button" role="checkbox" data-v="3">3 jours</button>
+          <button type="button" role="checkbox" data-v="7">1 semaine</button>
+          <button type="button" role="checkbox" data-v="14">2 semaines</button>
+          <button type="button" role="checkbox" data-v="30">1 mois</button>
+          <button type="button" role="checkbox" data-v="-1">Jamais</button>
         </div>
-        <select id="f-remind" class="vh" tabindex="-1" aria-hidden="true">
-          <option value="-1">Ne pas me prévenir</option><option value="0">Le jour même</option><option value="1">1 jour avant</option><option value="3">3 jours avant</option>
-          <option value="7" selected>1 semaine avant</option><option value="14">2 semaines avant</option><option value="30">1 mois avant</option>
-        </select>
+
       </div>
       <label class="full"><span>📞 Téléphone <small>facultatif</small></span>
         <input id="f-phone" type="tel" inputmode="tel" autocomplete="off" maxlength="25" placeholder="06 12 34 56 78">
@@ -677,9 +674,16 @@ function normalize(v,id){
   if(!v||typeof v!=="object")return null;
   const day=+v.day, month=+v.month; if(!(day>=1&&day<=31&&month>=1&&month<=12))return null;
   const gifts=Array.isArray(v.gifts)?v.gifts.filter(g=>g&&typeof g.t==="string"&&g.t.trim()).slice(0,50).map(g=>({t:g.t.slice(0,120),b:Number.isFinite(+g.b)&&g.b!==null&&g.b!==""?Math.max(0,Math.round(+g.b)):null,done:!!g.done})):[];
-  return {id:String(id??v.id),name:String(v.name||"?").slice(0,80),day,month,year:v.year?+v.year:null,remind:+(v.remind??7),note:v.note?String(v.note).slice(0,200):"",phone:v.phone?String(v.phone).replace(/[^\d+ .()-]/g,"").slice(0,25):"",photo:validPhoto(v.photo),group:GROUPS[v.group]?v.group:"autre",gifts,example:!!v.example};
+  const _r=normReminds(v);
+  return {id:String(id??v.id),name:String(v.name||"?").slice(0,80),day,month,year:v.year?+v.year:null,remind:_r.length?Math.max(..._r):-1,reminds:_r,note:v.note?String(v.note).slice(0,200):"",phone:v.phone?String(v.phone).replace(/[^\d+ .()-]/g,"").slice(0,25):"",photo:validPhoto(v.photo),group:GROUPS[v.group]?v.group:"autre",gifts,example:!!v.example};
 }
 function validPhoto(p){return typeof p==="string"&&p.length<400000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p)?p:""}
+const REMIND_OK=[0,1,3,7,14,30];
+function normReminds(v){
+  if(Array.isArray(v.reminds))return [...new Set(v.reminds.map(Number).filter(n=>REMIND_OK.includes(n)))].sort((a,b)=>a-b);
+  const r=+(v.remind??7);if(r<0)return [];
+  return [...new Set([0,1,REMIND_OK.includes(r)?r:7])].sort((a,b)=>a-b); // anciennes fiches : jour J + veille + délai choisi
+}
 function passGroup(x){return !groupFilter||gKey(x)===groupFilter}
 
 
@@ -698,7 +702,9 @@ function nextInfo(it){
   return {occ,days,age};
 }
 function inLabel(n){return n===0?"Aujourd'hui":n===1?"Demain":`Dans ${n} jours`}
-function isDue(x){return +x.remind<0?x.days===0:x.days<=Math.max(+x.remind||0,0)}
+function isDue(x){const r=x.reminds||[];return r.length?x.days<=Math.max(...r):x.days===0}
+const RLABEL={0:"le jour J",1:"la veille",3:"3 jours avant",7:"1 semaine avant",14:"2 semaines avant",30:"1 mois avant"};
+function remindText(x){const r=x.reminds||[];if(!r.length)return "désactivé";const l=r.map(n=>RLABEL[n]);return l.length>1?l.slice(0,-1).join(", ")+" et "+l[l.length-1]:l[0]}
 function remindLabel(r){return r<0?"désactivé":r==0?"le jour même":r==1?"1 jour avant":r==7?"1 semaine avant":r==14?"2 semaines avant":r==30?"1 mois avant":`${r} jours avant`}
 
 function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600)}
@@ -756,7 +762,7 @@ function render(){
         <div class="day"><b>${x.occ.getDate()}</b><small>${MON_S[x.occ.getMonth()]}</small></div>
         <div class="who">
           <div class="name" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${x.photo?avatarHtml(x):""}<span>${esc(x.name)}</span>${gChip(x)}${x.example?'<span class="chip">exemple</span>':""}</div>
-          <div class="meta"><span>${esc(age||born)}</span><span>Rappel ${esc(remindLabel(x.remind))}</span></div>
+          <div class="meta"><span>${esc(age||born)}</span><span>Rappel ${esc(remindText(x))}</span></div>
           ${x.note?`<div class="note">${esc(x.note)}</div>`:""}
         </div>
         <div class="right">
@@ -852,7 +858,7 @@ function parseVcf(text){
     else if((m=/^--(\d{2})-?(\d{2})$/.exec(b))){month=+m[1];day=+m[2]}
     else continue;
     const name=(c.name||c.n||"").trim();if(!name)continue;
-    res.push({name,day,month,year,phone:c.phone||"",remind:7,group:"autre",note:"",gifts:[]});
+    res.push({name,day,month,year,phone:c.phone||"",reminds:[0,1],group:"autre",note:"",gifts:[]});
   }
   return res;
 }
@@ -1102,7 +1108,7 @@ function renderCal(){
   const st=saintOf(calM+1,selDay);
   const fh=`<p class="fete-line"><i style="--fc:var(--pink)"></i><span>Saint du jour : <strong>${esc(st.main)}</strong>${st.extra.length?` <small>(aussi ${esc(st.extra.join(", "))})</small>`:""}</span></p>`+fl.map(f=>`<p class="fete-line"><i style="--fc:${feteColor(f)}"></i><span>${esc(f.name)}${f.ferie?" · <strong>jour férié</strong>":""}${f.note?` <small>(${esc(f.note)})</small>`:""}</span></p>`).join("");
   const dateTxt=new Date(calY,calM,selDay).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  D.innerHTML=`<h3>${esc(dateTxt.charAt(0).toUpperCase()+dateTxt.slice(1))}</h3>`+(list.length?list.map(x=>`<div class="row" data-id="${esc(x.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div class="who"><div class="name">${esc(x.name)}${gChip(x)}${x.example?'<span class="chip">exemple</span>':""}</div><div class="meta"><span>${x.age!=null?esc(`${x.age} ans`):"âge inconnu"}</span><span>Rappel ${esc(remindLabel(x.remind))}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}</div><div class="acts"><button class="ghost small" data-act="sheet">Cadeaux · message${giftCount(x)}</button><button class="ghost small" data-act="edit">Modifier</button></div></div>`).join(""):(fl.length?"":`<p>Aucun anniversaire ce jour-là.</p>`))+fh;
+  D.innerHTML=`<h3>${esc(dateTxt.charAt(0).toUpperCase()+dateTxt.slice(1))}</h3>`+(list.length?list.map(x=>`<div class="row" data-id="${esc(x.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div class="who"><div class="name">${esc(x.name)}${gChip(x)}${x.example?'<span class="chip">exemple</span>':""}</div><div class="meta"><span>${x.age!=null?esc(`${x.age} ans`):"âge inconnu"}</span><span>Rappel ${esc(remindText(x))}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}</div><div class="acts"><button class="ghost small" data-act="sheet">Cadeaux · message${giftCount(x)}</button><button class="ghost small" data-act="edit">Modifier</button></div></div>`).join(""):(fl.length?"":`<p>Aucun anniversaire ce jour-là.</p>`))+fh;
 }
 let yearY=new Date().getFullYear();
 function renderYear(){
@@ -1197,11 +1203,14 @@ $("f-gcal").addEventListener("change",()=>{try{localStorage.setItem("anniv-gcal"
 function fullName(){return [$("f-first").value.trim(),$("f-last").value.trim()].filter(Boolean).join(" ")}
 function setName(n){const w=String(n||"").trim().split(/\s+/);$("f-first").value=w[0]||"";$("f-last").value=w.slice(1).join(" ")}
 function syncChips(){
-  for(const [box,sel] of [["groupChips","f-group"],["remindChips","f-remind"]])
-    for(const b of $(box).querySelectorAll("button"))b.setAttribute("aria-checked",String(b.dataset.v===$(sel).value));
+  for(const b of $("groupChips").querySelectorAll("button"))b.setAttribute("aria-checked",String(b.dataset.v===$("f-group").value));
+  for(const b of $("remindChips").querySelectorAll("button"))b.setAttribute("aria-checked",String(b.dataset.v==="-1"?formReminds.length===0:formReminds.includes(+b.dataset.v)));
 }
-for(const [box,sel] of [["groupChips","f-group"],["remindChips","f-remind"]])
-  $(box).addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;$(sel).value=b.dataset.v;syncChips();renderFormAvatar()});
+let formReminds=[0,1];
+$("groupChips").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;$("f-group").value=b.dataset.v;syncChips();renderFormAvatar()});
+$("remindChips").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;const v=+b.dataset.v;
+  if(v<0)formReminds=[];else formReminds=formReminds.includes(v)?formReminds.filter(x=>x!==v):[...formReminds,v].sort((a,c)=>a-c);
+  syncChips()});
 let formPhoto=null; // null = inchangée ; "" = retirée ; sinon nouvelle photo
 function renderFormAvatar(){
   const a=$("fAvatar"), cur=editingId?(items.find(x=>x.id===editingId)||{}).photo:"", ph=formPhoto!==null?formPhoto:cur;
@@ -1221,7 +1230,7 @@ $("f-last").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault(
 
 // ----- Formulaire -----
 function resetForm(){
-  const gc=$("f-gcal").checked;editingId=null;$("form").reset();$("f-gcal").checked=gc;formPhoto=null;$("f-remind").value="7";$("f-group").value="autre";updateDateHint();
+  const gc=$("f-gcal").checked;editingId=null;$("form").reset();$("f-gcal").checked=gc;formPhoto=null;formReminds=[0,1];$("f-group").value="autre";updateDateHint();
   $("submitBtn").textContent="🎉 Ajouter";$("formTitle").textContent="Ajouter un anniversaire";syncChips();renderFormAvatar();$("cancelEdit").hidden=true;$("formMsg").textContent="";
 }
 $("cancelEdit").onclick=resetForm;
@@ -1237,7 +1246,7 @@ $("form").addEventListener("submit",async e=>{
   if(day<1||day>maxDay){msg.textContent=`Le jour doit être entre 1 et ${maxDay} pour ${MONTHS[month-1]}.`;$("f-date").focus();return}
   if(year!=null&&(year<1900||year>new Date().getFullYear())){msg.textContent="L'année doit être entre 1900 et cette année.";$("f-date").focus();return}
   if(year!=null&&month===2&&day===29&&!isLeap(year)){msg.textContent=`${year} n'est pas une année bissextile.`;return}
-  const it={id:editingId||("b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,day,month,year,remind:+$("f-remind").value,note:$("f-note").value.trim(),phone:$("f-phone").value.trim(),group:$("f-group").value,gifts:(items.find(x=>x.id===editingId)||{}).gifts||[],photo:formPhoto!==null?formPhoto:((items.find(x=>x.id===editingId)||{}).photo||"")};
+  const it={id:editingId||("b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,day,month,year,reminds:[...formReminds],remind:formReminds.length?Math.max(...formReminds):-1,note:$("f-note").value.trim(),phone:$("f-phone").value.trim(),group:$("f-group").value,gifts:(items.find(x=>x.id===editingId)||{}).gifts||[],photo:formPhoto!==null?formPhoto:((items.find(x=>x.id===editingId)||{}).photo||"")};
   const wasEdit=!!editingId;
   // Ouvre Google Agenda tout de suite (pendant le clic, sinon le navigateur bloque la fenêtre)
   if($("f-gcal").checked&&!wasEdit)openExternal(gcalUrl(it));
@@ -1258,7 +1267,7 @@ $("list").addEventListener("click",async e=>{
 });
 function startEdit(it){
     setTab("home",true);editingId=it.id;formPhoto=null;setName(it.name);setDateInput(it);
-    $("f-remind").value=String(it.remind??7);$("f-note").value=it.note||"";$("f-phone").value=it.phone||"";$("f-group").value=gKey(it);
+    formReminds=[...(it.reminds||[])];$("f-note").value=it.note||"";$("f-phone").value=it.phone||"";$("f-group").value=gKey(it);
     $("submitBtn").textContent="Enregistrer";$("formTitle").textContent=`Modifier ${it.name}`;$("cancelEdit").hidden=false;syncChips();renderFormAvatar();
     $("form").scrollIntoView({behavior:"smooth",block:"center"});$("f-first").focus({preventScroll:true});
 }
@@ -1266,7 +1275,7 @@ $("search").addEventListener("input",render);
 $("clearExamples").onclick=async()=>{for(const x of items.filter(x=>x.example)){try{await store.remove(x.id)}catch{}}toast("Exemples supprimés")};
 $("exportAll").onclick=()=>saveIcs(items,"anniversaires.ics");
 $("exportJson").onclick=async()=>{
-  const data=items.filter(x=>!x.example).map(({id,name,day,month,year,remind,note,phone,photo,group,gifts})=>({id,name,day,month,year,remind,note,phone,photo,group,gifts}));
+  const data=items.filter(x=>!x.example).map(({id,name,day,month,year,remind,reminds,note,phone,photo,group,gifts})=>({id,name,day,month,year,remind,reminds,note,phone,photo,group,gifts}));
   try{await downloads.save({filename:"anniversaires.json",data:new Blob([JSON.stringify(data,null,2)],{type:"application/json"})});toast(localMode?"Sauvegardé. Déposez ce fichier sur GitHub pour les notifications.":"Sauvegarde enregistrée")}
   catch(e){if(e&&e.code!=="dismissed"&&e.code!=="declined")toast("Téléchargement impossible")}
 };
@@ -1570,14 +1579,13 @@ function buildIcs(list){
     if(m===2&&d===29){rule="RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1"}
     const start=`${y}${pad(m)}${pad(d)}`;
     const e=new Date(y,m-1,d+1), end=`${e.getFullYear()}${pad(e.getMonth()+1)}${pad(e.getDate())}`;
-    const r=+it.remind||0;
-    const trig=r===0?"PT9H":(r===1?"-PT15H":`-P${r-1}DT15H`); // 9h00 le jour J, ou 9h00 r jours avant
+    const trigOf=r=>r===0?"PT9H":(r===1?"-PT15H":`-P${r-1}DT15H`); // 9h00 le jour J, ou 9h00 r jours avant
     lines.push("BEGIN:VEVENT",`UID:${it.id}@mes-anniversaires`,`DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${start}`,`DTEND;VALUE=DATE:${end}`,rule,
       `SUMMARY:${icsText("Anniversaire de "+it.name)}`, it.note?`DESCRIPTION:${icsText(it.note)}`:null,
       "TRANSP:TRANSPARENT");
-    // Toujours une alerte la veille à 9h, plus le délai choisi s'il est différent
-    const trigs=r<0?[]:["-PT15H"]; if(r>=0&&r!==1) trigs.push(trig);
+    // Une alerte à 9h pour chaque rappel choisi
+    const trigs=(it.reminds||[]).map(trigOf);
     for(const tg of trigs) lines.push("BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${icsText("Anniversaire de "+it.name)}`,`TRIGGER:${tg}`,"END:VALARM");
     lines.push("END:VEVENT");
   }
