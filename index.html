@@ -1516,8 +1516,7 @@ async function init(){
     } else {
       downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}};
     }
-    setupBrowserVoice();useLocal("Enregistré sur cet appareil");return}
-  setupClaudeVoice(claude);
+    useLocal("Enregistré sur cet appareil");return}
   claude.use("sample").then(sm=>{sampleApi=sm;if(sheetId)$("msgClaude").hidden=!sm}).catch(()=>{});
   claude.use("downloads").then(d=>{downloads=d;render()}).catch(()=>{});
   let db=null;try{db=await claude.use("db")}catch{}
