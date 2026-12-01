@@ -220,6 +220,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .msg-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .msg-tools select{width:auto}
 #msgText{min-height:110px;line-height:1.5}
+.emoji-btn{background:linear-gradient(135deg,var(--sun),#ff8a3d 55%,var(--pink));color:#fff;padding:7px 14px;font-size:.88rem;box-shadow:0 4px 12px color-mix(in srgb,#ff8a3d 35%,transparent)}
+.emoji-btn[aria-expanded="true"]{background:linear-gradient(135deg,var(--accent),var(--pink))}
 .emoji-panel{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .emoji-panel .eg{display:flex;flex-direction:column;gap:4px}
 .emoji-panel .eg span{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
@@ -671,7 +673,7 @@ input,select,textarea{border-radius:12px}
       </div>
       <textarea id="msgText" aria-label="Message à envoyer"></textarea>
       <div class="emoji-bar">
-        <button type="button" class="ghost small" id="emojiToggle" aria-expanded="false" aria-controls="emojiPanel">😊 Ajouter un émoji</button>
+        <button type="button" class="small emoji-btn" id="emojiToggle" aria-expanded="false" aria-controls="emojiPanel">😊 Ajouter un émoji</button>
       </div>
       <div class="emoji-panel" id="emojiPanel" hidden></div>
       <div class="msg-tools"><button type="button" class="primary small" id="msgCopy">Copier le message</button><span id="contactBtns" class="msg-tools"></span><span class="status" id="waHint"></span><span class="status" id="msgStatus"></span></div>
