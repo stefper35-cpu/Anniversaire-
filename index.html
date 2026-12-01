@@ -492,6 +492,15 @@ body.free .lockable::after{content:" 🔒";font-size:.85em}
 .mem-head button{margin-left:auto}
 .mem p{margin:0;overflow-wrap:anywhere}
 .mem-empty{text-align:center;color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:16px}
+.eph-people{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.eph-people li{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:14px;background:var(--bg);min-width:0}
+.eph-people li.same{background:linear-gradient(135deg,var(--candle-soft),var(--today-soft));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sun) 60%,transparent)}
+.pp-av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff;font-family:var(--font-display);font-weight:700;font-size:1.3rem}
+.eph-people li>div{display:flex;flex-direction:column;min-width:0}
+.eph-people b a{color:var(--ink);text-decoration:none;border-bottom:2px solid color-mix(in srgb,var(--pink) 45%,transparent)}
+.eph-people small{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+.eph-people span{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+#ephMore{align-self:center;margin-top:4px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 </style>
 </head>
@@ -1581,10 +1590,27 @@ async function renderEphem(it){
   }catch{if(tok===ephemToken)$("ephEvents").innerHTML=`<p class="eph-src">Impossible de charger les événements ici. Ils s'affichent dans l'application Android ou sur le site, avec une connexion internet.</p>`}
   try{
     const bi=await wikiEvents(it.day,it.month,"Naissances");if(tok!==ephemToken)return;
-    const pos=bi.filter(f=>f.year>=1900).sort((a,b)=>b.year-a.year).slice(0,8);
-    $("ephBirths").innerHTML=pos.length?listHtml(pos,true)+`<p class="eph-src">Source : Wikipédia.</p>`:`<p class="eph-src">Aucune naissance trouvée.</p>`;
+    const pos=bi.filter(f=>f.year>=1900).sort((a,b)=>b.year-a.year).slice(0,40);
+    const shown=12;
+    $("ephBirths").innerHTML=pos.length?`<ul class="eph-people">${pos.map((f,i)=>personHtml(f,y,i>=shown)).join("")}</ul>`
+      +(pos.length>shown?`<button type="button" class="ghost small" id="ephMore">Afficher ${pos.length-shown} de plus</button>`:"")
+      +`<p class="eph-src">Touche un nom pour lire sa page Wikipédia. Source : Wikipédia.</p>`:`<p class="eph-src">Aucune naissance trouvée.</p>`;
   }catch{if(tok===ephemToken)$("ephBirths").innerHTML=`<p class="eph-src">Impossible de charger cette liste ici.</p>`}
 }
+// Célébrités nées le même jour : pastille selon le métier
+const METIERS=[[/footbal|rugby|tennis|basket|cycliste|athlète|nageu|skieu|boxeu|judoka|sportif|sportive|pilote|joueu|handball|golf/i,"🏅"],
+  [/chanteu|music|rappeu|compositeu|pianiste|guitariste|batteu|violon|dj|groupe/i,"🎤"],[/acteu|actrice|comédien|cinéaste|réalisat|humoriste|animat/i,"🎬"],
+  [/écrivain|romancier|romancière|poète|auteu|scénariste|journaliste|philosophe/i,"✍️"],[/politi|président|ministre|député|roi|reine|prince|princesse|sénat/i,"🏛️"],
+  [/peintre|sculpt|photographe|dessinat|architecte|styliste|créat/i,"🎨"],[/scientifique|physicien|chimiste|mathématicien|médecin|astronaute|ingénieu|biologiste|inventeu/i,"🔬"],
+  [/mannequin|influenceu|youtubeu|vidéaste/i,"📸"]];
+function personHtml(f,y,hide){
+  const t=factSentence(f.text), i=t.indexOf(", "), name=i>0?t.slice(0,i):t, desc=i>0?t.slice(i+2):"";
+  const emo=(METIERS.find(([re])=>re.test(desc))||[0,""])[1];
+  const ini=name.replace(/\(.*?\)/g,"").trim().split(/\s+/).filter(Boolean);const av=emo||((ini[0]||"?")[0]+(ini.length>1?ini[ini.length-1][0]:"")).toUpperCase();
+  const href=f.link?"https://fr.wikipedia.org/wiki/"+encodeURIComponent(f.link.replace(/ /g,"_")):"";
+  return `<li class="${y&&f.year===y?"same":""}"${hide?" hidden":""}><span class="pp-av" aria-hidden="true">${esc(av)}</span><div><b>${href?`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(name)}</a>`:esc(name)}</b><small>${f.year}${y?` · ${f.year===y?"la même année":Math.abs(f.year-y)+(f.year<y?" ans avant":" ans après")}`:""}</small>${desc?`<span>${esc(desc)}</span>`:""}</div></li>`;
+}
+document.addEventListener("click",e=>{if(e.target.closest("#ephMore")){for(const li of document.querySelectorAll(".eph-people li[hidden]"))li.hidden=false;e.target.closest("#ephMore").remove()}});
 function setSheetTab(t){
   $("stMain").setAttribute("aria-selected",String(t==="main"));$("stEphem").setAttribute("aria-selected",String(t==="ephem"));$("stMem").setAttribute("aria-selected",String(t==="mem"));
   $("sheetMain").hidden=t!=="main";$("sheetEphem").hidden=t!=="ephem";$("sheetMem").hidden=t!=="mem";
@@ -1789,7 +1815,7 @@ async function wikiEvents(day,month,section="Événements"){
   const out=[];let curYear=null;
   for(const raw of lines){
     let m=/^\*\s*(?:\[\[)?(?:vers |en )?(\d{1,4})(?:\]\])?\s*(?:av\. J\.-C\.)?\s*:\s*(.*)$/.exec(raw.trim());
-    if(m){curYear=+m[1];if(/av\. J\.-C\./.test(raw))curYear=-curYear;const txt=cleanWiki(m[2]);if(txt.length>12)out.push({year:curYear,text:txt});continue}
+    if(m){curYear=+m[1];if(/av\. J\.-C\./.test(raw))curYear=-curYear;const txt=cleanWiki(m[2]);if(txt.length>12){const lk=/\[\[([^\]|#]+)/.exec(m[2]);out.push({year:curYear,text:txt,link:lk?lk[1].trim():""})}continue}
     m=/^\*\*\s*(.*)$/.exec(raw.trim());
     if(m&&curYear!=null){const txt=cleanWiki(m[1]);if(txt.length>12)out.push({year:curYear,text:txt})}
   }
