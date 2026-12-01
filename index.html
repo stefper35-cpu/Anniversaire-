@@ -22,13 +22,14 @@
   --font-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r:12px;
   --g-famille:#c2410c; --g-amis:#0f766e; --g-travail:#1d4ed8; --g-autre:#7a7189;
+  --f-ferie:#c62828; --f-chretien:#a16207; --f-juif:#4f46e5; --f-musulman:#15803d; --f-autre:#be185d;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#15111d; --surface:#1f1a29; --ink:#efeaf7; --muted:#a69db8; --line:#332b42;
-  --accent:#c88be0; --accent-ink:#1a1022; --candle:#f2b632; --candle-soft:#3a2e14; --today:#ff6b9a; --today-soft:#3d1a28; --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; color-scheme:dark}}
+  --accent:#c88be0; --accent-ink:#1a1022; --candle:#f2b632; --candle-soft:#3a2e14; --today:#ff6b9a; --today-soft:#3d1a28; --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; --f-ferie:#ff8a80; --f-chretien:#e0b154; --f-juif:#a5a8ff; --f-musulman:#6ee7a0; --f-autre:#f9a8d4; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#15111d; --surface:#1f1a29; --ink:#efeaf7; --muted:#a69db8; --line:#332b42;
-  --accent:#c88be0; --accent-ink:#1a1022; --candle:#f2b632; --candle-soft:#3a2e14; --today:#ff6b9a; --today-soft:#3d1a28; --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; color-scheme:dark}
+  --accent:#c88be0; --accent-ink:#1a1022; --candle:#f2b632; --candle-soft:#3a2e14; --today:#ff6b9a; --today-soft:#3d1a28; --g-famille:#fb923c; --g-amis:#2dd4bf; --g-travail:#93b4ff; --g-autre:#a69db8; --f-ferie:#ff8a80; --f-chretien:#e0b154; --f-juif:#a5a8ff; --f-musulman:#6ee7a0; --f-autre:#f9a8d4; color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -124,6 +125,40 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .tabbar button[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 #tab-cal .cal{gap:14px}
+.tabbar{grid-template-columns:repeat(3,1fr)}
+/* Fêtes */
+.fetes-filter{display:flex;flex-wrap:wrap;gap:6px}
+.fetes-filter button{background:transparent;border:1px dashed var(--line);padding:4px 10px;font-size:.78rem;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.fetes-filter button::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--fc);opacity:.35}
+.fetes-filter button[aria-pressed="true"]{border-style:solid;border-color:var(--fc);color:var(--ink)}
+.fetes-filter button[aria-pressed="true"]::before{opacity:1}
+.cal-fete{font-size:.68rem;line-height:1.2;font-style:italic;color:var(--fc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-cell.ferie .n{color:var(--f-ferie)}
+.cal-cell.is-today.ferie .n{color:var(--accent-ink)}
+.fete-line{display:flex;gap:8px;align-items:baseline;margin:0;font-size:.9rem}
+.fete-line i{flex:none;width:9px;height:9px;border-radius:2px;background:var(--fc);transform:translateY(1px)}
+.fete-line small{color:var(--muted)}
+/* Année */
+.year-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.year-head h2{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.year-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ym{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ym h3{font-size:1rem;font-weight:700;text-transform:capitalize;color:var(--accent);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.ym-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.ym-grid .dw{font-size:.6rem;color:var(--muted);font-weight:600}
+.ym-d{font-size:.74rem;font-variant-numeric:tabular-nums;padding:4px 0;border-radius:5px;background:transparent;font-weight:500;color:var(--ink);position:relative;border:0;cursor:pointer}
+.ym-d.bd{background:var(--candle-soft);font-weight:700}
+.ym-d.fe::after{content:"";position:absolute;left:30%;right:30%;bottom:1px;height:2px;border-radius:2px;background:var(--fc)}
+.ym-d.ferie{color:var(--f-ferie)}
+.ym-d.today{background:var(--accent);color:var(--accent-ink)}
+.ym-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:.82rem}
+.ym-list li{display:flex;gap:8px;align-items:baseline;min-width:0}
+.ym-list li b{flex:none;width:1.6em;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
+.ym-list li span{min-width:0;overflow-wrap:anywhere}
+.ym-list li.bd span{font-weight:600;cursor:pointer}
+.ym-list li.bd span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gc);margin-right:6px}
+.ym-list li.fe span{font-style:italic;color:var(--fc)}
+@media (max-width:560px){.cal-fete{font-size:.56rem}.year-grid{grid-template-columns:1fr}}
 .cal{display:flex;flex-direction:column;gap:12px;padding:14px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cal-head h2{font-size:1.25rem;font-weight:700;text-transform:capitalize}
@@ -332,10 +367,11 @@ a.btnlink.wa svg{width:18px;height:18px}
   <header>
     <div>
       <div class="eyebrow">Mes anniversaires</div>
-      <h1>Calendrier</h1>
+      <h1>Mois</h1>
     </div>
     <div class="today-line" id="calCount"></div>
   </header>
+  <div class="fetes-slot"></div>
     <div class="filters" role="group" aria-label="Filtrer par groupe">
       <button type="button" data-g="" aria-pressed="true">Tous</button>
       <button type="button" data-g="famille" style="--gc:var(--g-famille)" aria-pressed="false">Famille</button>
@@ -354,6 +390,23 @@ a.btnlink.wa svg{width:18px;height:18px}
       <div class="cal-detail" id="calDetail" aria-live="polite"></div>
     </div>
 </div>
+<div class="wrap" id="tab-year" hidden>
+  <header>
+    <div>
+      <div class="eyebrow">Mes anniversaires</div>
+      <h1>Année</h1>
+    </div>
+    <div class="today-line" id="yearCount"></div>
+  </header>
+  <div class="fetes-slot"></div>
+  <div class="year-head">
+    <button type="button" class="ghost small" id="yPrev" aria-label="Année précédente">‹</button>
+    <h2 id="yTitle"></h2>
+    <button type="button" class="ghost small" id="yNext" aria-label="Année suivante">›</button>
+  </div>
+  <button type="button" class="ghost small" id="yToday" style="align-self:center">Revenir à cette année</button>
+  <div class="year-grid" id="yearGrid"></div>
+</div>
 <nav class="tabbar" aria-label="Onglets">
   <button type="button" data-tab="home" aria-current="page">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/></svg>
@@ -361,7 +414,11 @@ a.btnlink.wa svg{width:18px;height:18px}
   </button>
   <button type="button" data-tab="cal">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-    <span>Calendrier</span>
+    <span>Mois</span>
+  </button>
+  <button type="button" data-tab="year">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+    <span>Année</span>
   </button>
 </nav>
 <div class="toast" id="toast" hidden></div>
@@ -470,7 +527,7 @@ function render(){
   }
   if(due.length) document.title=`(${due.length}) Mes anniversaires`; else document.title="Mes anniversaires";
 
-  renderCal();
+  renderCal();renderYear();
   // Liste
   const q=$("search").value.trim().toLowerCase();
   const shown=enriched.filter(x=>passGroup(x)).filter(x=>!q||x.name.toLowerCase().includes(q)||(x.note||"").toLowerCase().includes(q));
@@ -610,13 +667,104 @@ $("vcfFile").addEventListener("change",async e=>{
   toast(n?`${n} anniversaire${n>1?"s":""} importé${n>1?"s":""}`:"Tous ces anniversaires sont déjà enregistrés.");
 });
 
+// ----- Fêtes et jours fériés -----
+const FCATS={
+  ferie:{label:"Jours fériés",color:"var(--f-ferie)"},
+  chretien:{label:"Chrétiennes",color:"var(--f-chretien)"},
+  juif:{label:"Juives",color:"var(--f-juif)"},
+  musulman:{label:"Musulmanes",color:"var(--f-musulman)"},
+  autre:{label:"Autres fêtes",color:"var(--f-autre)"}
+};
+let fShow={ferie:true,chretien:true,juif:true,musulman:true,autre:true};
+try{const v=JSON.parse(localStorage.getItem("anniv-fetes")||"null");if(v&&typeof v==="object")for(const k in fShow)if(k in v)fShow[k]=!!v[k]}catch{}
+function easterDate(y){ // calcul grégorien (Meeus)
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+  h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+  mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da);
+}
+function orthodoxEaster(y){ // calcul julien + 13 jours (1900-2099)
+  const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,mo=Math.floor((d+e+114)/31),da=((d+e+114)%31)+1;
+  return new Date(y,mo-1,da+13);
+}
+const FMT={};
+function lunar(cal,opts){try{return FMT[cal]??=new Intl.DateTimeFormat("en-u-ca-"+cal,opts)}catch{return null}}
+const fCache={};
+function fetesYear(y){
+  if(fCache[y])return fCache[y];
+  const map={};
+  const D=(m,d)=>new Date(y,m-1,d), plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+  const add=(d,name,cat,opt={})=>{if(d.getFullYear()!==y)return;const k=(d.getMonth()+1)+"-"+d.getDate();(map[k]??=[]).push({name,cat,ferie:!!opt.ferie||cat==="ferie",note:opt.note||""})};
+  const nthSunday=(m,n)=>{const f=D(m,1);return plus(f,(7-f.getDay())%7+7*(n-1))};
+  const lastSunday=m=>{const l=new Date(y,m,0);return plus(l,-l.getDay())};
+  // Jours fériés civils
+  add(D(1,1),"Jour de l'an","ferie");
+  add(D(5,1),"Fête du Travail","ferie");
+  add(D(5,8),"Victoire 1945","ferie");
+  add(D(7,14),"Fête nationale","ferie");
+  add(D(11,11),"Armistice 1918","ferie");
+  // Fêtes chrétiennes
+  const E=easterDate(y);
+  add(D(1,6),"Épiphanie","chretien");
+  add(D(2,2),"Chandeleur","chretien");
+  add(plus(E,-47),"Mardi gras","chretien");
+  add(plus(E,-46),"Mercredi des Cendres","chretien");
+  add(plus(E,-7),"Rameaux","chretien");
+  add(plus(E,-2),"Vendredi saint","chretien");
+  add(E,"Pâques","chretien");
+  add(plus(E,1),"Lundi de Pâques","chretien",{ferie:1});
+  add(plus(E,39),"Ascension","chretien",{ferie:1});
+  add(plus(E,49),"Pentecôte","chretien");
+  add(plus(E,50),"Lundi de Pentecôte","chretien",{ferie:1});
+  add(D(8,15),"Assomption","chretien",{ferie:1});
+  add(D(11,1),"Toussaint","chretien",{ferie:1});
+  const xmas=D(12,25);add(plus(xmas,-((xmas.getDay()||7)+21)),"1er dimanche de l'Avent","chretien");
+  add(D(12,25),"Noël","chretien",{ferie:1});
+  add(D(1,7),"Noël orthodoxe","chretien");
+  const OE=orthodoxEaster(y);if(OE.getTime()!==E.getTime())add(OE,"Pâques orthodoxe","chretien");
+  // Autres fêtes
+  add(D(2,14),"Saint-Valentin","autre");
+  add(nthSunday(3,1),"Fête des grands-mères","autre");
+  add(D(3,8),"Journée des droits des femmes","autre");
+  add(D(3,17),"Saint-Patrick","autre");
+  add(D(4,1),"Poisson d'avril","autre");
+  let meres=lastSunday(5);if(meres.getTime()===plus(E,49).getTime())meres=nthSunday(6,1);
+  add(meres,"Fête des mères","autre");
+  add(nthSunday(6,3),"Fête des pères","autre");
+  add(D(6,21),"Fête de la musique","autre");
+  add(D(10,31),"Halloween","autre");
+  add(D(12,6),"Saint-Nicolas","autre");
+  add(D(12,31),"Réveillon du Nouvel An","autre");
+  // Calendriers lunaires (hébraïque, hégirien, chinois), jour par jour
+  const heb=lunar("hebrew",{month:"long",day:"numeric"}), isl=lunar("islamic-umalqura",{month:"numeric",day:"numeric"}), chn=lunar("chinese",{month:"numeric",day:"numeric"});
+  const part=(f,d,t)=>{try{return f.formatToParts(d).find(p=>p.type===t)?.value}catch{return null}};
+  const JUIF={"Tishri-1":"Roch Hachana","Tishri-10":"Yom Kippour","Tishri-15":"Souccot","Kislev-25":"Hanoucca","Adar-14":"Pourim","Adar II-14":"Pourim","Nisan-15":"Pessa'h","Sivan-6":"Chavouot"};
+  const MUSUL={"1-1":"Nouvel an de l'Hégire","1-10":"Achoura","3-12":"Mawlid","9-1":"Début du Ramadan","9-27":"Laylat al-Qadr","10-1":"Aïd el-Fitr","12-10":"Aïd el-Adha"};
+  for(let d=D(1,1);d.getFullYear()===y;d=plus(d,1)){
+    if(heb){const k=part(heb,d,"month")+"-"+part(heb,d,"day");if(JUIF[k])add(d,JUIF[k],"juif",{note:"commence la veille au soir"})}
+    if(isl){const k=part(isl,d,"month")+"-"+part(isl,d,"day");if(MUSUL[k])add(d,MUSUL[k],"musulman",{note:"date indicative, à un jour près"})}
+    if(chn&&part(chn,d,"month")==="1"&&part(chn,d,"day")==="1")add(d,"Nouvel an chinois","autre");
+  }
+  return fCache[y]=map;
+}
+function fetesOn(y,m,d){return (fetesYear(y)[m+"-"+d]||[]).filter(f=>fShow[f.cat]||(f.ferie&&fShow.ferie))}
+function isFerie(y,m,d){return fShow.ferie&&(fetesYear(y)[m+"-"+d]||[]).some(f=>f.ferie)}
+function feteColor(f){return f.ferie&&!fShow[f.cat]?FCATS.ferie.color:FCATS[f.cat].color}
+function fetesFilterHtml(){return `<div class="fetes-filter" role="group" aria-label="Fêtes affichées">${Object.entries(FCATS).map(([k,c])=>`<button type="button" data-f="${k}" style="--fc:${c.color}" aria-pressed="${fShow[k]}">${c.label}</button>`).join("")}</div>`}
+
+for(const slot of document.querySelectorAll(".fetes-slot"))slot.outerHTML=fetesFilterHtml();
+document.addEventListener("click",e=>{const b=e.target.closest(".fetes-filter button[data-f]");if(!b)return;
+  fShow[b.dataset.f]=!fShow[b.dataset.f];try{localStorage.setItem("anniv-fetes",JSON.stringify(fShow))}catch{}
+  for(const x of document.querySelectorAll(`.fetes-filter button[data-f="${b.dataset.f}"]`))x.setAttribute("aria-pressed",String(fShow[b.dataset.f]));
+  renderCal();renderYear();});
+
 // ----- Calendrier -----
 const DOW=["lun","mar","mer","jeu","ven","sam","dim"];
 let calY=new Date().getFullYear(), calM=new Date().getMonth(), selDay=new Date().getDate(), tab="home";
-try{tab=localStorage.getItem("anniv-tab")==="cal"?"cal":"home"}catch{}
+try{const v=localStorage.getItem("anniv-tab");tab=v==="cal"||v==="year"?v:"home"}catch{}
 function setTab(t,keepScroll){
   tab=t;try{localStorage.setItem("anniv-tab",t)}catch{}
-  $("tab-home").hidden=t!=="home";$("tab-cal").hidden=t!=="cal";
+  $("tab-home").hidden=t!=="home";$("tab-cal").hidden=t!=="cal";$("tab-year").hidden=t!=="year";
+  if(t==="year")renderYear();
   for(const b of document.querySelectorAll(".tabbar button")){if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
   if(!keepScroll)window.scrollTo(0,0);
 }
@@ -642,19 +790,56 @@ function renderCal(){
   let h=DOW.map(d=>`<div class="cal-dow" aria-hidden="true">${d}</div>`).join("");
   for(let i=0;i<first;i++)h+=`<div class="cal-cell out" aria-hidden="true"></div>`;
   for(let d=1;d<=nDays;d++){
-    const list=map[d]||[], cls=["cal-cell",list.length?"has":"",isCur&&d===t.getDate()?"is-today":"",d===selDay?"sel":""].join(" ");
-    const label=`${d} ${MONTHS[calM]}${list.length?" : "+list.map(x=>x.name).join(", "):""}`;
-    h+=`<button type="button" class="${cls}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${d}</span>${list.slice(0,3).map(x=>`<span class="cal-name" data-open="${esc(x.id)}" style="--gc:var(--g-${gKey(x)})">${esc(x.name)}</span>`).join("")}${list.length>3?`<span class="cal-more">+${list.length-3}</span>`:""}${list.length?`<span class="cal-dot" style="--gc:var(--g-${gKey(list[0])})"></span>`:""}</button>`;
+    const list=map[d]||[], fl=fetesOn(calY,calM+1,d), cls=["cal-cell",list.length?"has":"",isFerie(calY,calM+1,d)?"ferie":"",isCur&&d===t.getDate()?"is-today":"",d===selDay?"sel":""].join(" ");
+    const label=`${d} ${MONTHS[calM]}${list.length?" : "+list.map(x=>x.name).join(", "):""}${fl.length?" — "+fl.map(f=>f.name).join(", "):""}`;
+    const nShow=fl.length?Math.min(list.length,2):Math.min(list.length,3), hidden=list.length-nShow+Math.max(0,fl.length-1);
+    h+=`<button type="button" class="${cls}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${d}</span>${list.slice(0,nShow).map(x=>`<span class="cal-name" data-open="${esc(x.id)}" style="--gc:var(--g-${gKey(x)})">${esc(x.name)}</span>`).join("")}${fl.length?`<span class="cal-fete" style="--fc:${feteColor(fl[0])}">${esc(fl[0].name)}</span>`:""}${hidden>0?`<span class="cal-more">+${hidden}</span>`:""}</button>`;
   }
   $("calGrid").innerHTML=h;
   const nb=Object.values(map).reduce((a,l)=>a+l.length,0);
   $("calCount").textContent=nb?`${nb} anniversaire${nb>1?"s":""} en ${MONTHS[calM]}`:`Aucun anniversaire en ${MONTHS[calM]}`;
   const D=$("calDetail");
-  if(!selDay){const days=Object.keys(map).length;D.innerHTML=`<p>${days?"Touchez un jour coloré pour voir le détail.":"Aucun anniversaire ce mois-ci."}</p>`;return}
-  const list=map[selDay]||[];
+  if(!selDay){const days=Object.keys(map).length;D.innerHTML=`<p>${days?"Touchez un jour pour voir le détail.":"Aucun anniversaire ce mois-ci."}</p>`;return}
+  const list=map[selDay]||[], fl=fetesOn(calY,calM+1,selDay);
+  const fh=fl.map(f=>`<p class="fete-line"><i style="--fc:${feteColor(f)}"></i><span>${esc(f.name)}${f.ferie?" · <strong>jour férié</strong>":""}${f.note?` <small>(${esc(f.note)})</small>`:""}</span></p>`).join("");
   const dateTxt=new Date(calY,calM,selDay).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  D.innerHTML=`<h3>${esc(dateTxt.charAt(0).toUpperCase()+dateTxt.slice(1))}</h3>`+(list.length?list.map(x=>`<div class="row" data-id="${esc(x.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div class="who"><div class="name">${esc(x.name)}${gChip(x)}${x.example?'<span class="chip">exemple</span>':""}</div><div class="meta"><span>${x.age!=null?esc(`${x.age} ans`):"âge inconnu"}</span><span>Rappel ${esc(remindLabel(x.remind))}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}</div><div class="acts"><button class="ghost small" data-act="sheet">Cadeaux · message${giftCount(x)}</button><button class="ghost small" data-act="edit">Modifier</button></div></div>`).join(""):`<p>Aucun anniversaire ce jour-là.</p>`);
+  D.innerHTML=`<h3>${esc(dateTxt.charAt(0).toUpperCase()+dateTxt.slice(1))}</h3>`+(list.length?list.map(x=>`<div class="row" data-id="${esc(x.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div class="who"><div class="name">${esc(x.name)}${gChip(x)}${x.example?'<span class="chip">exemple</span>':""}</div><div class="meta"><span>${x.age!=null?esc(`${x.age} ans`):"âge inconnu"}</span><span>Rappel ${esc(remindLabel(x.remind))}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}</div><div class="acts"><button class="ghost small" data-act="sheet">Cadeaux · message${giftCount(x)}</button><button class="ghost small" data-act="edit">Modifier</button></div></div>`).join(""):(fl.length?"":`<p>Aucun anniversaire ce jour-là.</p>`))+fh;
 }
+let yearY=new Date().getFullYear();
+function renderYear(){
+  if($("tab-year").hidden)return;
+  const y=yearY, t=new Date();
+  $("yTitle").textContent=y;$("yToday").hidden=y===t.getFullYear();
+  let total=0, h="";
+  for(let m=0;m<12;m++){
+    const bd={};for(const it of items){if(!passGroup(it))continue;const o=occurrence(it,y);if(o.getMonth()===m)(bd[o.getDate()]??=[]).push(it)}
+    const first=(new Date(y,m,1).getDay()+6)%7, nd=new Date(y,m+1,0).getDate();
+    let g=DOW.map(d=>`<span class="dw" aria-hidden="true">${d[0].toUpperCase()}</span>`).join("")+"<span></span>".repeat(first);
+    const ev=[];
+    for(let d=1;d<=nd;d++){
+      const b=bd[d]||[], fl=fetesOn(y,m+1,d);
+      const cls=["ym-d",b.length?"bd":"",fl.length?"fe":"",isFerie(y,m+1,d)?"ferie":"",y===t.getFullYear()&&m===t.getMonth()&&d===t.getDate()?"today":""].join(" ");
+      const lab=`${d} ${MONTHS[m]}${b.length?" : "+b.map(x=>x.name).join(", "):""}${fl.length?" — "+fl.map(f=>f.name).join(", "):""}`;
+      g+=`<button type="button" class="${cls}" data-ymd="${y}-${m}-${d}" ${fl.length?`style="--fc:${feteColor(fl[0])}"`:""} aria-label="${esc(lab)}">${d}</button>`;
+      for(const x of b.sort((a,c)=>a.name.localeCompare(c.name,"fr")))ev.push(`<li class="bd"><b>${d}</b><span data-open="${esc(x.id)}" style="--gc:var(--g-${gKey(x)})">${esc(x.name)}${x.year?` · ${y-x.year} ans`:""}</span></li>`);
+      for(const f of fl)ev.push(`<li class="fe"><b>${d}</b><span style="--fc:${feteColor(f)}">${esc(f.name)}${f.ferie?" (férié)":""}</span></li>`);
+      total+=b.length;
+    }
+    h+=`<section class="ym"><h3><button type="button" class="ym-title" data-ym="${y}-${m}" style="all:unset;cursor:pointer">${MONTHS[m]}</button></h3><div class="ym-grid">${g}</div>${ev.length?`<ul class="ym-list">${ev.join("")}</ul>`:""}</section>`;
+  }
+  $("yearGrid").innerHTML=h;
+  $("yearCount").textContent=total?`${total} anniversaire${total>1?"s":""} en ${y}`:`Aucun anniversaire en ${y}`;
+}
+$("yPrev").onclick=()=>{yearY--;renderYear()};$("yNext").onclick=()=>{yearY++;renderYear()};$("yToday").onclick=()=>{yearY=new Date().getFullYear();renderYear()};
+$("yearGrid").addEventListener("click",e=>{
+  const o=e.target.closest("[data-open]");if(o){openSheet(o.dataset.open);return}
+  const d=e.target.closest("[data-ymd]");if(d){const [y,m,dd]=d.dataset.ymd.split("-").map(Number);calY=y;calM=m;selDay=dd;setTab("cal");renderCal();return}
+  const mt=e.target.closest("[data-ym]");if(mt){const [y,m]=mt.dataset.ym.split("-").map(Number);calY=y;calM=m;selDay=null;setTab("cal");renderCal()}
+});
+// Glisser à gauche / à droite pour changer d'année
+{let x0=null,y0=null;const g=$("yearGrid");
+ g.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
+ g.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>80&&Math.abs(dx)>Math.abs(dy)*2){yearY+=dx<0?1:-1;renderYear()}},{passive:true});}
 $("calGrid").addEventListener("click",e=>{const n=e.target.closest(".cal-name[data-open]");if(n){selDay=+n.closest("[data-day]").dataset.day;renderCal();openSheet(n.dataset.open);return}const c=e.target.closest("[data-day]");if(!c)return;selDay=+c.dataset.day;renderCal()});
 $("calDetail").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;const it=items.find(x=>x.id===b.closest(".row").dataset.id);if(!it)return;if(b.dataset.act==="edit")startEdit(it);else if(b.dataset.act==="sheet")openSheet(it.id)});
 for(const f of document.querySelectorAll(".filters"))f.addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;groupFilter=b.dataset.g;
