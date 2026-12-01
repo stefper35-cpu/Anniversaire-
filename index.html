@@ -502,6 +502,8 @@ body.free .lockable::after{content:" 🔒";font-size:.85em}
 .eph-people small{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
 .eph-people span{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
 #ephMore{align-self:center;margin-top:4px}
+.tone-lock{display:none}
+body.free .tone-lock{display:inline;font-size:.85rem;margin-right:-4px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 </style>
 </head>
@@ -746,6 +748,7 @@ body.free .lockable::after{content:" 🔒";font-size:.85em}
       <li><span>♾️</span><div><b>Personnes illimitées</b><small>La version gratuite est limitée à 30 anniversaires.</small></div></li>
       <li><span>🔔</span><div><b>Plusieurs rappels</b><small>1 semaine avant, la veille et le jour J pour la même personne.</small></div></li>
       <li><span>📅</span><div><b>Éphéméride du jour de naissance</b><small>Signe chinois, lune, événements et célébrités du jour.</small></div></li>
+      <li><span>💬</span><div><b>45 modèles de messages</b><small>9 tons : affectueux, drôle, formel, poétique, amoureux, pour un enfant…</small></div></li>
       <li><span>📜</span><div><b>Message avec un fait historique</b><small>Ce qui s'est passé le jour de sa naissance.</small></div></li>
       <li><span>🎁</span><div><b>Idées cadeaux et budget</b><small>Liste par personne, cases « acheté », budget total.</small></div></li>
       <li><span>📸</span><div><b>Photos des contacts</b><small>Appareil photo ou galerie.</small></div></li>
@@ -795,6 +798,7 @@ body.free .lockable::after{content:" 🔒";font-size:.85em}
     <section aria-labelledby="msgTitle">
       <h3 id="msgTitle">Message d'anniversaire</h3>
       <div class="msg-tools">
+        <span class="tone-lock" aria-hidden="true">🔒</span>
         <select id="msgTone" aria-label="Ton du message">
           <option value="affectueux">Affectueux</option>
           <option value="drole">Drôle</option>
@@ -806,7 +810,7 @@ body.free .lockable::after{content:" 🔒";font-size:.85em}
           <option value="rond">Âge rond (30, 40, 50…)</option>
           <option value="retard">En retard</option>
         </select>
-        <button type="button" class="ghost small" id="msgNext">Autre message</button>
+        <button type="button" class="ghost small lockable" id="msgNext">Autre message</button>
         <button type="button" class="ghost small lockable" id="msgFact">📜 Avec un fait du jour de naissance</button>
         <button type="button" class="ghost small" id="msgFactNext" hidden>Autre fait</button>
         <button type="button" class="ghost small" id="msgClaude" hidden>Écrire avec Claude</button>
@@ -1717,7 +1721,7 @@ function openSheet(id){
   renderSheetPhoto(it);
   $("facts").innerHTML=factsFor(it).map(([k,v])=>`<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join("");
   $("sheetSub").textContent=`${GROUPS[gKey(it)]} · ${n.occ.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} · ${inLabel(n.days).toLowerCase()}${n.age!=null?` · ${n.age} ans`:""}`;
-  $("msgTone").value=gKey(it)==="travail"?"formel":(n.age!=null&&n.age<13)?"enfant":(n.age!=null&&n.age>=18&&n.age%10===0)?"rond":"affectueux";
+  $("msgTone").value=!premium?"affectueux":gKey(it)==="travail"?"formel":(n.age!=null&&n.age<13)?"enfant":(n.age!=null&&n.age>=18&&n.age%10===0)?"rond":"affectueux";
   $("msgText").value=makeMessage(it);$("msgStatus").textContent="";
   $("emojiPanel").hidden=true;$("msgFactNext").hidden=true;factList=null;$("emojiToggle").setAttribute("aria-expanded","false");
   $("msgClaude").hidden=!sampleApi;
@@ -1810,11 +1814,11 @@ function makeMessage(it){
   const first=it.name.replace(/\s*\(exemple\)\s*/i,"").split(" ")[0];
   return list[msgIdx%list.length](first,nextInfo(it).age);
 }
-$("msgTone").addEventListener("change",()=>{msgIdx=0;const it=curSheetItem();if(it){$("msgText").value=makeMessage(it);renderContact(it)}});
+$("msgTone").addEventListener("change",()=>{if(!premium){$("msgTone").value="affectueux";paywall("Les 45 modèles de messages et leurs 9 tons font partie de Premium.");return}msgIdx=0;const it=curSheetItem();if(it){$("msgText").value=makeMessage(it);renderContact(it)}});
 $("msgText").addEventListener("input",()=>{const it=curSheetItem();if(it)renderContact(it)});
 $("contactBtns").addEventListener("click",e=>{if(e.target.closest("a.wa,a.sms"))confetti(80)});
 $("contactBtns").addEventListener("click",e=>{if(!e.target.closest("#addPhone"))return;const it=curSheetItem();if(!it)return;closeSheet();startEdit(it);setTimeout(()=>$("f-phone").focus(),350)});
-$("msgNext").onclick=()=>{msgIdx++;const it=curSheetItem();if(it){$("msgText").value=makeMessage(it);renderContact(it)}};
+$("msgNext").onclick=()=>{if(!needPremium("Les 45 modèles de messages et leurs 9 tons font partie de Premium."))return;msgIdx++;const it=curSheetItem();if(it){$("msgText").value=makeMessage(it);renderContact(it)}};
 // ----- Message avec un fait historique du jour de naissance -----
 const factCache={};
 function cleanWiki(t){
