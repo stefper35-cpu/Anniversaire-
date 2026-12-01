@@ -379,8 +379,11 @@ input,select,textarea{border-radius:12px}
 .avatar-btn .cam{position:absolute;right:-4px;bottom:-4px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:0 2px 8px var(--glow);font-size:.85rem}
 .row .avatar{width:40px;height:40px;font-size:.9rem}
 /* Date du jour façon éphéméride */
-#tab-home header{flex-wrap:nowrap;align-items:center}
-#tab-home header>div:first-child{min-width:0}
+.wrap>header{flex-wrap:nowrap;align-items:center}
+.wrap>header>div:first-child{min-width:0}
+.tab-sub{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+.count-leaf{transform:rotate(-3deg)}
+.count-leaf .leaf-m{font-size:.62rem}
 .leaf{flex:none;width:92px;border-radius:18px;background:var(--surface);box-shadow:0 8px 24px var(--glow);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;transform:rotate(3deg)}
 .leaf-m{width:100%;padding:5px 4px;background:linear-gradient(135deg,var(--accent),var(--pink));color:#fff;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
 .leaf-d{font-family:var(--font-display);font-size:2.9rem;font-weight:700;line-height:1;padding-top:6px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -552,11 +555,19 @@ input,select,textarea{border-radius:12px}
 <div class="wrap" id="tab-cal" hidden>
   <header>
     <div>
-      <div class="eyebrow">Mes anniversaires</div>
-      <h1>Mois</h1>
+      <h1 class="home-title"><span class="rainbow" id="mTitle">Mois</span>&nbsp;<span class="wiggle" id="mEmoji" aria-hidden="true">🎈</span></h1>
+      <p class="tab-sub" id="mYear"></p>
     </div>
-    <div class="today-line" id="calCount"></div>
+    <div class="leaf-col">
+      <div class="leaf count-leaf" role="img" id="mLeaf">
+        <span class="leaf-m">Ce mois-ci</span>
+        <span class="leaf-d" id="mCount">0</span>
+        <span class="leaf-w" id="mCountLbl">anniv.</span>
+      </div>
+    </div>
   </header>
+  <div class="bunting" aria-hidden="true"></div>
+  <p class="greeting" id="calCount"></p>
   <div class="fetes-slot"></div>
     <div class="filters" role="group" aria-label="Filtrer par groupe">
       <button type="button" data-g="" aria-pressed="true">Tous</button>
@@ -579,11 +590,19 @@ input,select,textarea{border-radius:12px}
 <div class="wrap" id="tab-year" hidden>
   <header>
     <div>
-      <div class="eyebrow">Mes anniversaires</div>
-      <h1>Année</h1>
+      <h1 class="home-title"><span class="rainbow" id="yBig">Année</span>&nbsp;<span class="wiggle" aria-hidden="true">🎊</span></h1>
+      <p class="tab-sub">Toute l'année en un coup d'œil</p>
     </div>
-    <div class="today-line" id="yearCount"></div>
+    <div class="leaf-col">
+      <div class="leaf count-leaf" role="img" id="yLeaf">
+        <span class="leaf-m" id="yLeafYear">Année</span>
+        <span class="leaf-d" id="yCount">0</span>
+        <span class="leaf-w" id="yCountLbl">anniv.</span>
+      </div>
+    </div>
   </header>
+  <div class="bunting" aria-hidden="true"></div>
+  <p class="greeting" id="yearCount"></p>
   <div class="fetes-slot"></div>
   <div class="year-head">
     <button type="button" class="ghost small" id="yPrev" aria-label="Année précédente">‹</button>
@@ -1101,7 +1120,14 @@ function renderCal(){
   }
   $("calGrid").innerHTML=h;
   const nb=Object.values(map).reduce((a,l)=>a+l.length,0);
-  $("calCount").textContent=nb?`${nb} anniversaire${nb>1?"s":""} en ${MONTHS[calM]}`:`Aucun anniversaire en ${MONTHS[calM]}`;
+  const MEMO=["❄️","💘","🌱","🌷","🌸","☀️","🏖️","🍉","🍂","🎃","🍁","🎄"];
+  $("mTitle").textContent=MONTHS[calM].charAt(0).toUpperCase()+MONTHS[calM].slice(1);$("mEmoji").textContent=MEMO[calM];
+  $("mYear").textContent=String(calY);
+  $("mCount").textContent=nb;$("mCountLbl").textContent=nb>1?"anniversaires":"anniversaire";
+  $("mLeaf").setAttribute("aria-label",`${nb} anniversaire${nb>1?"s":""} en ${MONTHS[calM]} ${calY}`);
+  let nf=0;for(let d=1;d<=nDays;d++)nf+=fetesOn(calY,calM+1,d).length;
+  const nextIn=Object.keys(map).map(Number).sort((a,b)=>a-b).find(d=>!isCur||d>=t.getDate());
+  $("calCount").textContent=(nb?`${nb} anniversaire${nb>1?"s":""} à fêter`:"Pas d'anniversaire ce mois-ci")+(nf?` et ${nf} fête${nf>1?"s":""}`:"")+" 🎉"+(nextIn&&map[nextIn]?` · Prochain : ${map[nextIn][0].name.split(" ")[0]} le ${nextIn===1?"1er":nextIn}`:"");
   const D=$("calDetail");
   if(!selDay){const days=Object.keys(map).length;D.innerHTML=`<p>${days?"Touchez un jour pour voir le détail.":"Aucun anniversaire ce mois-ci."}</p>`;return}
   const list=map[selDay]||[], fl=fetesOn(calY,calM+1,selDay);
@@ -1133,7 +1159,12 @@ function renderYear(){
     h+=`<section class="ym"><h3><button type="button" class="ym-title" data-ym="${y}-${m}" style="all:unset;cursor:pointer">${MONTHS[m]}</button></h3><div class="ym-grid">${g}</div>${ev.length?`<ul class="ym-list">${ev.join("")}</ul>`:""}</section>`;
   }
   $("yearGrid").innerHTML=h;
-  $("yearCount").textContent=total?`${total} anniversaire${total>1?"s":""} en ${y}`:`Aucun anniversaire en ${y}`;
+  $("yBig").textContent=String(y);$("yLeafYear").textContent=String(y);
+  $("yCount").textContent=total;$("yCountLbl").textContent=total>1?"anniversaires":"anniversaire";
+  $("yLeaf").setAttribute("aria-label",`${total} anniversaire${total>1?"s":""} en ${y}`);
+  let nfy=0;const fy=fetesYear(y);for(const k in fy)nfy+=fy[k].filter(f=>fShow[f.cat]||(f.ferie&&fShow.ferie)).length;
+  const busiest=(()=>{const c=Array(12).fill(0);for(const it of items){if(passGroup(it))c[occurrence(it,y).getMonth()]++}const m=c.indexOf(Math.max(...c));return Math.max(...c)>0?MONTHS[m]:null})();
+  $("yearCount").textContent=(total?`${total} anniversaire${total>1?"s":""}`:"Aucun anniversaire")+` et ${nfy} fêtes en ${y} 🎊`+(busiest?` · Le mois le plus chargé : ${busiest}`:"");
 }
 $("yPrev").onclick=()=>{yearY--;renderYear()};$("yNext").onclick=()=>{yearY++;renderYear()};$("yToday").onclick=()=>{yearY=new Date().getFullYear();renderYear()};
 $("yearGrid").addEventListener("click",e=>{
