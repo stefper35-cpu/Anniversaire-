@@ -97,7 +97,7 @@ textarea{resize:vertical;min-height:44px}
 .right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
 .count{font-family:var(--font-display);font-weight:700;font-size:.95rem;white-space:nowrap;font-variant-numeric:tabular-nums}
 .count.soon{color:var(--today)}
-.acts{display:flex;gap:6px}
+.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .confirm{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.88rem}
 .empty{text-align:center;padding:36px 16px;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
 .status{font-size:.8rem;color:var(--muted)}
@@ -116,9 +116,14 @@ textarea{resize:vertical;min-height:44px}
 .quick-row input{flex:1;background:var(--surface)}
 .quick .hint{color:var(--muted);font-size:.8rem}
 /* Calendrier */
-.viewtabs{display:inline-flex;align-self:flex-start;background:var(--line);border-radius:999px;padding:3px;gap:2px}
-.viewtabs button{background:transparent;padding:6px 16px;font-size:.88rem}
-.viewtabs button[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* Barre d'onglets en bas */
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))}
+.tabbar button{background:transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;font-size:.75rem;font-weight:600;color:var(--muted)}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.tabbar button[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#tab-cal .cal{gap:14px}
 .cal{display:flex;flex-direction:column;gap:12px;padding:14px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cal-head h2{font-size:1.25rem;font-weight:700;text-transform:capitalize}
@@ -178,13 +183,13 @@ textarea{resize:vertical;min-height:44px}
 #msgText{min-height:110px;line-height:1.5}
 .filled{animation:none;box-shadow:0 0 0 2px var(--candle)}
 @media (prefers-reduced-motion:no-preference){.mic.listening .dot{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.3}}}
-@media (max-width:480px){.row{grid-template-columns:44px minmax(0,1fr)}.right{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}}
+@media (max-width:480px){.row{grid-template-columns:44px minmax(0,1fr)}.right{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.right .acts{justify-content:flex-start}}
 @media (prefers-reduced-motion:no-preference){.alert.is-today .flame{animation:flick 1.6s ease-in-out infinite alternate}@keyframes flick{to{transform:scale(1.08)}}}
 </style>
 </head>
 <body>
 
-<div class="wrap">
+<div class="wrap" id="tab-home">
   <header>
     <div>
       <div class="eyebrow">Carnet d'anniversaires</div>
@@ -270,11 +275,25 @@ textarea{resize:vertical;min-height:44px}
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
     </div>
-    <div class="viewtabs" role="tablist" aria-label="Affichage">
-      <button type="button" role="tab" id="tabCal" aria-selected="true">Calendrier</button>
-      <button type="button" role="tab" id="tabList" aria-selected="false">Liste</button>
+    <div class="filters" role="group" aria-label="Filtrer par groupe">
+      <button type="button" data-g="" aria-pressed="true">Tous</button>
+      <button type="button" data-g="famille" style="--gc:var(--g-famille)" aria-pressed="false">Famille</button>
+      <button type="button" data-g="amis" style="--gc:var(--g-amis)" aria-pressed="false">Amis</button>
+      <button type="button" data-g="travail" style="--gc:var(--g-travail)" aria-pressed="false">Travail</button>
+      <button type="button" data-g="autre" style="--gc:var(--g-autre)" aria-pressed="false">Autre</button>
     </div>
-    <div class="filters" id="filters" role="group" aria-label="Filtrer par groupe">
+    <div class="list" id="list"></div>
+  </section>
+</div>
+<div class="wrap" id="tab-cal" hidden>
+  <header>
+    <div>
+      <div class="eyebrow">Mes anniversaires</div>
+      <h1>Calendrier</h1>
+    </div>
+    <div class="today-line" id="calCount"></div>
+  </header>
+    <div class="filters" role="group" aria-label="Filtrer par groupe">
       <button type="button" data-g="" aria-pressed="true">Tous</button>
       <button type="button" data-g="famille" style="--gc:var(--g-famille)" aria-pressed="false">Famille</button>
       <button type="button" data-g="amis" style="--gc:var(--g-amis)" aria-pressed="false">Amis</button>
@@ -291,9 +310,17 @@ textarea{resize:vertical;min-height:44px}
       <div class="cal-grid" id="calGrid"></div>
       <div class="cal-detail" id="calDetail" aria-live="polite"></div>
     </div>
-    <div class="list" id="list" hidden></div>
-  </section>
 </div>
+<nav class="tabbar" aria-label="Onglets">
+  <button type="button" data-tab="home" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/></svg>
+    <span>Accueil</span>
+  </button>
+  <button type="button" data-tab="cal">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+    <span>Calendrier</span>
+  </button>
+</nav>
 <div class="toast" id="toast" hidden></div>
 <div class="sheet-bg" id="sheetBg" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -439,14 +466,19 @@ function render(){
 
 // ----- Calendrier -----
 const DOW=["lun","mar","mer","jeu","ven","sam","dim"];
-let calY=new Date().getFullYear(), calM=new Date().getMonth(), selDay=new Date().getDate(), view="cal";
-try{view=localStorage.getItem("anniv-view")||"cal"}catch{}
-function setView(v){
-  view=v;try{localStorage.setItem("anniv-view",v)}catch{}
-  $("tabCal").setAttribute("aria-selected",String(v==="cal"));$("tabList").setAttribute("aria-selected",String(v==="list"));
-  $("calView").hidden=v!=="cal";$("list").hidden=v!=="list";$("search").hidden=v!=="list";
+let calY=new Date().getFullYear(), calM=new Date().getMonth(), selDay=new Date().getDate(), tab="home";
+try{tab=localStorage.getItem("anniv-tab")==="cal"?"cal":"home"}catch{}
+function setTab(t,keepScroll){
+  tab=t;try{localStorage.setItem("anniv-tab",t)}catch{}
+  $("tab-home").hidden=t!=="home";$("tab-cal").hidden=t!=="cal";
+  for(const b of document.querySelectorAll(".tabbar button")){if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
+  if(!keepScroll)window.scrollTo(0,0);
 }
-$("tabCal").onclick=()=>setView("cal");$("tabList").onclick=()=>setView("list");
+document.querySelector(".tabbar").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)setTab(b.dataset.tab)});
+// Glisser à gauche / à droite sur le calendrier pour changer de mois
+{let x0=null,y0=null;const g=$("calGrid");
+ g.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
+ g.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)moveMonth(dx<0?1:-1)},{passive:true});}
 function moveMonth(d){calM+=d;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}selDay=null;renderCal()}
 $("calPrev").onclick=()=>moveMonth(-1);$("calNext").onclick=()=>moveMonth(1);
 $("calToday").onclick=()=>{const t=new Date();calY=t.getFullYear();calM=t.getMonth();selDay=t.getDate();renderCal()};
@@ -469,6 +501,8 @@ function renderCal(){
     h+=`<button type="button" class="${cls}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${d}</span>${list.slice(0,3).map(x=>`<span class="cal-name" style="--gc:var(--g-${gKey(x)})">${esc(x.name)}</span>`).join("")}${list.length>3?`<span class="cal-more">+${list.length-3}</span>`:""}${list.length?`<span class="cal-dot" style="--gc:var(--g-${gKey(list[0])})"></span>`:""}</button>`;
   }
   $("calGrid").innerHTML=h;
+  const nb=Object.values(map).reduce((a,l)=>a+l.length,0);
+  $("calCount").textContent=nb?`${nb} anniversaire${nb>1?"s":""} en ${MONTHS[calM]}`:`Aucun anniversaire en ${MONTHS[calM]}`;
   const D=$("calDetail");
   if(!selDay){const days=Object.keys(map).length;D.innerHTML=`<p>${days?"Touchez un jour coloré pour voir le détail.":"Aucun anniversaire ce mois-ci."}</p>`;return}
   const list=map[selDay]||[];
@@ -477,8 +511,9 @@ function renderCal(){
 }
 $("calGrid").addEventListener("click",e=>{const c=e.target.closest("[data-day]");if(!c)return;selDay=+c.dataset.day;renderCal()});
 $("calDetail").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;const it=items.find(x=>x.id===b.closest(".row").dataset.id);if(!it)return;if(b.dataset.act==="edit")startEdit(it);else if(b.dataset.act==="sheet")openSheet(it.id)});
-$("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;groupFilter=b.dataset.g;for(const x of $("filters").children)x.setAttribute("aria-pressed",String(x===b));render()});
-setView(view);
+for(const f of document.querySelectorAll(".filters"))f.addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;groupFilter=b.dataset.g;
+  for(const x of document.querySelectorAll(".filters button[data-g]"))x.setAttribute("aria-pressed",String(x.dataset.g===groupFilter));render()});
+setTab(tab);
 
 // ----- Champ date unique -----
 function pad2(n){return String(n).padStart(2,"0")}
@@ -551,7 +586,7 @@ $("list").addEventListener("click",async e=>{
   else if(act==="ics"){saveIcs([it],`anniversaire-${slug(it.name)}.ics`)}
 });
 function startEdit(it){
-    editingId=it.id;$("f-name").value=it.name;setDateInput(it);
+    setTab("home",true);editingId=it.id;$("f-name").value=it.name;setDateInput(it);
     $("f-remind").value=String(it.remind??7);$("f-note").value=it.note||"";$("f-group").value=gKey(it);
     $("submitBtn").textContent="Enregistrer";$("formTitle").textContent=`Modifier ${it.name}`;$("cancelEdit").hidden=false;
     $("form").scrollIntoView({behavior:"smooth",block:"center"});$("f-name").focus({preventScroll:true});
