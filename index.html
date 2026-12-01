@@ -161,7 +161,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .filters button{background:transparent;border:1px solid var(--line);padding:5px 12px;font-size:.82rem;font-weight:500;display:inline-flex;align-items:center;gap:6px}
 .filters button[data-g]:not([data-g=""])::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gc)}
 .filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.cal-name{border-left:3px solid var(--gc,var(--g-autre))}
+.cal-name{border-left:3px solid var(--gc,var(--g-autre));cursor:pointer}
+.cal-name:hover{background:color-mix(in srgb,var(--gc,var(--g-autre)) 14%,var(--surface))}
 .cal-dot{background:var(--gc,var(--today))}
 .sheet-bg{position:fixed;inset:0;z-index:30;background:color-mix(in srgb,#000 45%,transparent);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top,0px) 0 0}
 .sheet{background:var(--surface);color:var(--ink);width:100%;max-width:620px;max-height:88vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:18px max(16px, env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
@@ -616,7 +617,7 @@ function renderCal(){
   for(let d=1;d<=nDays;d++){
     const list=map[d]||[], cls=["cal-cell",list.length?"has":"",isCur&&d===t.getDate()?"is-today":"",d===selDay?"sel":""].join(" ");
     const label=`${d} ${MONTHS[calM]}${list.length?" : "+list.map(x=>x.name).join(", "):""}`;
-    h+=`<button type="button" class="${cls}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${d}</span>${list.slice(0,3).map(x=>`<span class="cal-name" style="--gc:var(--g-${gKey(x)})">${esc(x.name)}</span>`).join("")}${list.length>3?`<span class="cal-more">+${list.length-3}</span>`:""}${list.length?`<span class="cal-dot" style="--gc:var(--g-${gKey(list[0])})"></span>`:""}</button>`;
+    h+=`<button type="button" class="${cls}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${d}</span>${list.slice(0,3).map(x=>`<span class="cal-name" data-open="${esc(x.id)}" style="--gc:var(--g-${gKey(x)})">${esc(x.name)}</span>`).join("")}${list.length>3?`<span class="cal-more">+${list.length-3}</span>`:""}${list.length?`<span class="cal-dot" style="--gc:var(--g-${gKey(list[0])})"></span>`:""}</button>`;
   }
   $("calGrid").innerHTML=h;
   const nb=Object.values(map).reduce((a,l)=>a+l.length,0);
@@ -627,7 +628,7 @@ function renderCal(){
   const dateTxt=new Date(calY,calM,selDay).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   D.innerHTML=`<h3>${esc(dateTxt.charAt(0).toUpperCase()+dateTxt.slice(1))}</h3>`+(list.length?list.map(x=>`<div class="row" data-id="${esc(x.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div class="who"><div class="name">${esc(x.name)}${gChip(x)}${x.example?'<span class="chip">exemple</span>':""}</div><div class="meta"><span>${x.age!=null?esc(`${x.age} ans`):"âge inconnu"}</span><span>Rappel ${esc(remindLabel(x.remind))}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}</div><div class="acts"><button class="ghost small" data-act="sheet">Cadeaux · message${giftCount(x)}</button><button class="ghost small" data-act="edit">Modifier</button></div></div>`).join(""):`<p>Aucun anniversaire ce jour-là.</p>`);
 }
-$("calGrid").addEventListener("click",e=>{const c=e.target.closest("[data-day]");if(!c)return;selDay=+c.dataset.day;renderCal()});
+$("calGrid").addEventListener("click",e=>{const n=e.target.closest(".cal-name[data-open]");if(n){selDay=+n.closest("[data-day]").dataset.day;renderCal();openSheet(n.dataset.open);return}const c=e.target.closest("[data-day]");if(!c)return;selDay=+c.dataset.day;renderCal()});
 $("calDetail").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;const it=items.find(x=>x.id===b.closest(".row").dataset.id);if(!it)return;if(b.dataset.act==="edit")startEdit(it);else if(b.dataset.act==="sheet")openSheet(it.id)});
 for(const f of document.querySelectorAll(".filters"))f.addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;groupFilter=b.dataset.g;
   for(const x of document.querySelectorAll(".filters button[data-g]"))x.setAttribute("aria-pressed",String(x.dataset.g===groupFilter));render()});
