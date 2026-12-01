@@ -128,7 +128,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .tabbar button[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 #tab-cal .cal{gap:14px}
-.tabbar{grid-template-columns:repeat(3,1fr)}
+.tabbar{grid-template-columns:repeat(4,1fr)}
+#goAdd{align-self:stretch}
 /* Fêtes */
 .fetes-filter{display:flex;flex-wrap:wrap;gap:6px}
 .fetes-filter button{background:transparent;border:1px dashed var(--line);padding:4px 10px;font-size:.78rem;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
@@ -609,9 +610,26 @@ body.free .lockable::after{content:" 🔒";font-size:.85em}
     </form>
   </section>
 
+</div>
+<div class="wrap" id="tab-contacts" hidden>
+  <header>
+    <div>
+      <h1 class="home-title"><span class="rainbow">Contacts</span>&nbsp;<span class="wiggle" aria-hidden="true">👥</span></h1>
+      <p class="tab-sub">Tous tes proches et leurs anniversaires</p>
+    </div>
+    <div class="leaf-col">
+      <div class="leaf count-leaf" role="img" id="cLeaf">
+        <span class="leaf-m">Au total</span>
+        <span class="leaf-d" id="cCount">0</span>
+        <span class="leaf-w" id="cCountLbl">contacts</span>
+      </div>
+    </div>
+  </header>
+  <div class="bunting" aria-hidden="true"></div>
+  <button type="button" class="primary big-btn" id="goAdd">➕ Ajouter un anniversaire</button>
   <section aria-labelledby="listTitle" style="display:flex;flex-direction:column;gap:14px">
     <div class="toolbar">
-      <h3 id="listTitle" style="font-size:1.15rem">Tous les anniversaires <span class="status" id="countLbl"></span></h3>
+      <h3 id="listTitle" style="font-size:1.15rem">Tous mes contacts <span class="status" id="countLbl"></span></h3>
       <input id="search" type="search" placeholder="Rechercher…" aria-label="Rechercher un nom">
     </div>
     <div class="toolbar" id="extraBar">
@@ -701,6 +719,10 @@ body.free .lockable::after{content:" 🔒";font-size:.85em}
   <button type="button" data-tab="home" aria-current="page">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/></svg>
     <span>Accueil</span>
+  </button>
+  <button type="button" data-tab="contacts">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-6 6.5-6s5.9 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2c2.9.2 5.2 2.4 5.8 5.8"/></svg>
+    <span>Contacts</span>
   </button>
   <button type="button" data-tab="cal">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
@@ -906,6 +928,7 @@ function render(){
   const q=$("search").value.trim().toLowerCase();
   const shown=enriched.filter(x=>passGroup(x)).filter(x=>!q||x.name.toLowerCase().includes(q)||(x.note||"").toLowerCase().includes(q));
   $("countLbl").textContent=items.length?`· ${items.length}`:"";
+  $("cCount").textContent=items.length;$("cCountLbl").textContent=items.length>1?"contacts":"contact";$("cLeaf").setAttribute("aria-label",`${items.length} contact${items.length>1?"s":""}`);
   $("clearExamples").hidden=!items.some(x=>x.example);
   $("exportAll").hidden=!(downloads&&items.length);
   $("exportJson").hidden=!(downloads&&items.some(x=>!x.example));
@@ -1235,10 +1258,10 @@ document.addEventListener("click",e=>{
 // ----- Calendrier -----
 const DOW=["lun","mar","mer","jeu","ven","sam","dim"];
 let calY=new Date().getFullYear(), calM=new Date().getMonth(), selDay=new Date().getDate(), tab="home";
-try{const v=localStorage.getItem("anniv-tab");tab=v==="cal"||v==="year"?v:"home"}catch{}
+try{const v=localStorage.getItem("anniv-tab");tab=v==="cal"||v==="year"||v==="contacts"?v:"home"}catch{}
 function setTab(t,keepScroll){
   tab=t;try{localStorage.setItem("anniv-tab",t)}catch{}
-  $("tab-home").hidden=t!=="home";$("tab-cal").hidden=t!=="cal";$("tab-year").hidden=t!=="year";
+  $("tab-home").hidden=t!=="home";$("tab-cal").hidden=t!=="cal";$("tab-year").hidden=t!=="year";$("tab-contacts").hidden=t!=="contacts";
   if(t==="year")renderYear();
   for(const b of document.querySelectorAll(".tabbar button")){if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
   if(!keepScroll)window.scrollTo(0,0);
@@ -1449,6 +1472,8 @@ const onFormPhoto=async e=>{const f=e.target.files&&e.target.files[0];e.target.v
 $("f-photoCam").addEventListener("change",onFormPhoto);$("f-photoFile").addEventListener("change",onFormPhoto);
 $("f-first").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("f-last").focus()}});
 $("f-last").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("f-date").focus()}});
+
+$("goAdd").onclick=()=>{setTab("home",true);resetForm();$("form").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("f-first").focus({preventScroll:true}),300)};
 
 // ----- Formulaire -----
 function resetForm(){
