@@ -985,8 +985,8 @@ function renderDeco(){
   bunt.hidden=true;box.hidden=false;box.className="scene scene-"+d.key;
   box.innerHTML=`${d.scene||`<div class="emoji-scene" aria-hidden="true">${Array.from(new Intl.Segmenter("fr",{granularity:"grapheme"}).segment(d.emojis),x=>`<span>${x.segment}</span>`).join("")}</div>`}
     <p class="scene-title">${esc(d.title)}</p><button type="button" class="scene-off" id="decoOff" aria-label="Masquer la décoration">✕</button>`;
-  let reduce=false;try{reduce=matchMedia("(prefers-reduced-motion: reduce)").matches}catch{}
-  if(reduce||!d.fall){fall.innerHTML="";return}
+  fall.innerHTML=""; // plus rien ne tombe sur l'écran
+  return;
   let h="";for(let i=0;i<26;i++){const e=d.fall[i%d.fall.length];h+=`<span style="left:${(i*3.9+Math.random()*4)%100}%;animation-duration:${9+Math.random()*9}s;animation-delay:-${Math.random()*15}s;font-size:${12+Math.random()*12}px">${e}</span>`}
   fall.innerHTML=h;
 }
