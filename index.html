@@ -212,10 +212,9 @@ textarea{resize:vertical;min-height:44px}
         <input id="f-name" required maxlength="80" placeholder="ex. Camille Martin" autocomplete="off">
       </label>
       <label class="full">Date de naissance
-        <input id="f-date" type="date" min="1900-01-01" aria-describedby="f-date-hint">
-        <span class="date-hint" id="f-date-hint">Touchez la case pour choisir la date.</span>
+        <input id="f-date" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="ex. 12/04/1990, ou 12/04 sans l'année" aria-describedby="f-date-hint">
+        <span class="date-hint" id="f-date-hint">Tapez les chiffres, les / s'ajoutent tout seuls. L'année est facultative.</span>
       </label>
-      <label class="check full"><input type="checkbox" id="f-noyear"> Je ne connais pas l'année de naissance</label>
       <label>Me prévenir
         <select id="f-remind">
           <option value="0">Le jour même</option>
@@ -475,7 +474,7 @@ function pad2(n){return String(n).padStart(2,"0")}
 function fmtDate(it){return `${pad2(it.day)}/${pad2(it.month)}${it.year?"/"+it.year:""}`}
 function fullYear(y){if(y==null||y==="")return null;y=+y;if(y<100){const cur=new Date().getFullYear()%100;y+=y>cur?1900:2000}return y}
 function parseDateField(str){
-  const t=String(str||"").trim().toLowerCase().replace(/\s+/g," ");
+  const t=String(str||"").trim().toLowerCase().replace(/\s+/g," ").replace(/[\/.\- ]+$/,"");
   if(!t)return null;
   let m=new RegExp(`^(\\d{1,2}|1er|premier)\\s+(?:de\\s+)?(${MONTH_RE})\\.?(?:\\s+(\\d{2}|\\d{4}))?$`,"i").exec(t);
   if(m)return {day:/^\d/.test(m[1])?parseInt(m[1],10):1,month:MONTH_KEYS.indexOf(deaccent(m[2]))+1,year:fullYear(m[3])};
@@ -484,24 +483,26 @@ function parseDateField(str){
   if(m){const day=+m[1],month=+m[2];if(month<1||month>12||day<1)return null;return {day,month,year:fullYear(m[3])}}
   return null;
 }
-function readDateInput(){
-  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec($("f-date").value);
-  if(!m)return null;
-  return {day:+m[3],month:+m[2],year:$("f-noyear").checked?null:+m[1]};
-}
-function setDateInput(it){
-  // Sans année connue, on place la date en 2000 (bissextile, pour accepter le 29 février)
-  $("f-date").value=`${it.year||2000}-${pad2(it.month)}-${pad2(it.day)}`;
-  $("f-noyear").checked=!it.year;updateDateHint();
-}
+function readDateInput(){return parseDateField($("f-date").value)}
+function setDateInput(it){$("f-date").value=fmtDate(it);updateDateHint()}
 function updateDateHint(){
-  const h=$("f-date-hint"), p=readDateInput();
-  if(!p){h.textContent="Touchez la case pour choisir la date.";h.classList.remove("ok");return}
-  h.textContent=`→ ${p.day===1?"1er":p.day} ${MONTHS[p.month-1]}${p.year?" "+p.year:" (année inconnue)"}`;h.classList.add("ok");
+  const h=$("f-date-hint"), v=$("f-date").value.trim(), p=parseDateField(v);
+  if(!v){h.textContent="Tapez les chiffres, les / s'ajoutent tout seuls. L'année est facultative.";h.classList.remove("ok");return}
+  if(p&&p.day<=new Date(2024,p.month,0).getDate()){h.textContent=`→ ${p.day===1?"1er":p.day} ${MONTHS[p.month-1]}${p.year?" "+p.year:" (année inconnue)"}`;h.classList.add("ok")}
+  else{h.textContent="Format attendu : 12/04/1990 ou 12/04";h.classList.remove("ok")}
 }
-$("f-date").addEventListener("input",updateDateHint);$("f-date").addEventListener("change",updateDateHint);
-$("f-noyear").addEventListener("change",updateDateHint);
-{const t=new Date();$("f-date").max=`${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`}
+// Ajoute les / automatiquement quand on tape seulement des chiffres (12041990 → 12/04/1990)
+$("f-date").addEventListener("input",e=>{
+  const el=e.target;
+  if(e.inputType&&e.inputType.startsWith("insert")&&/^[\d\/]*$/.test(el.value)){
+    const d=el.value.replace(/\//g,"").slice(0,8);
+    let out=d.slice(0,2);
+    if(d.length>2||(d.length===2&&e.data))out+="/"+d.slice(2,4);
+    if(d.length>4||(d.length===4&&e.data))out+="/"+d.slice(4);
+    el.value=out.replace(/\/$/,d.length===2||d.length===4?"/":"");
+  }
+  updateDateHint();
+});
 
 // ----- Formulaire -----
 function resetForm(){
@@ -515,7 +516,7 @@ $("form").addEventListener("submit",async e=>{
   const msg=$("formMsg");
   if(!name){msg.textContent="Indiquez un nom.";$("f-name").focus();return}
   const pd=readDateInput();
-  if(!pd){msg.textContent="Choisissez une date de naissance.";$("f-date").focus();return}
+  if(!pd){msg.textContent="Date non reconnue. Écrivez-la comme 12/04/1990, ou 12/04 sans l'année.";$("f-date").focus();return}
   const {day,month,year}=pd;
   const maxDay=new Date(2024,month,0).getDate();
   if(day<1||day>maxDay){msg.textContent=`Le jour doit être entre 1 et ${maxDay} pour ${MONTHS[month-1]}.`;$("f-date").focus();return}
