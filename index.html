@@ -68,7 +68,7 @@ form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:500;color:var(--muted);min-width:0}
 input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-width:0}
 textarea{resize:vertical;min-height:44px}
-.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500;margin-top:-6px}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500}
 .check input{width:18px;height:18px;accent-color:var(--accent)}
 #f-date{min-height:42px}
 .date-hint{font-size:.8rem;font-weight:500;color:var(--muted)}
@@ -196,6 +196,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .facts li span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .facts li b{font-weight:600;overflow-wrap:anywhere}
 a.btnlink{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-radius:999px;padding:5px 11px;font-size:.82rem;font-weight:600;border:1px solid var(--line);color:var(--ink)}
+a.btnlink.gcal{border-color:#1a73e8;color:#1a73e8}
 a.btnlink.wa{background:#1f9d55;border-color:#1f9d55;color:#fff;padding:7px 14px;font-size:.88rem}
 a.btnlink.wa svg{width:18px;height:18px}
 .phone-show{font-variant-numeric:tabular-nums;user-select:all}
@@ -286,6 +287,7 @@ a.btnlink.wa svg{width:18px;height:18px}
       <label class="full">Note
         <input id="f-note" maxlength="200" placeholder="ex. aime le jazz, allergique aux fleurs">
       </label>
+      <label class="check full"><input type="checkbox" id="f-gcal" checked> Ajouter aussi à mon agenda Google (avec rappel)</label>
       <div class="form-actions full">
         <span class="form-msg" id="formMsg" role="status"></span>
         <button type="button" class="ghost" id="cancelEdit" hidden>Annuler</button>
@@ -367,6 +369,7 @@ a.btnlink.wa svg{width:18px;height:18px}
     <section aria-labelledby="factsTitle">
       <h3 id="factsTitle">En bref</h3>
       <ul class="facts" id="facts"></ul>
+      <div class="msg-tools"><a class="btnlink gcal" id="gcalLink" href="#" target="_blank" rel="noopener">Ajouter à Google Agenda</a></div>
     </section>
     <section aria-labelledby="giftsTitle">
       <h3 id="giftsTitle">Idées cadeaux</h3>
@@ -677,9 +680,22 @@ $("f-date").addEventListener("input",e=>{
   updateDateHint();
 });
 
+// ----- Google Agenda (événement annuel prérempli) -----
+function gcalUrl(it){
+  const n=nextInfo(it), d=n.occ, e=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  const ymd=x=>`${x.getFullYear()}${pad2(x.getMonth()+1)}${pad2(x.getDate())}`;
+  const recur=it.month===2&&it.day===29?"RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1":"RRULE:FREQ=YEARLY";
+  const det=[it.year?`Né(e) le ${it.day} ${MONTHS[it.month-1]} ${it.year}.`:"",it.note?`Note : ${it.note}`:"","Ajouté depuis Mes anniversaires."].filter(Boolean).join("\n");
+  const q=new URLSearchParams({action:"TEMPLATE",text:`🎂 Anniversaire de ${it.name}`,dates:`${ymd(d)}/${ymd(e)}`,recur,details:det,trp:"false"});
+  return "https://calendar.google.com/calendar/render?"+q.toString();
+}
+function openExternal(url){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+try{const v=localStorage.getItem("anniv-gcal");if(v!==null)$("f-gcal").checked=v==="1"}catch{}
+$("f-gcal").addEventListener("change",()=>{try{localStorage.setItem("anniv-gcal",$("f-gcal").checked?"1":"0")}catch{}});
+
 // ----- Formulaire -----
 function resetForm(){
-  editingId=null;$("form").reset();$("voiceBox").hidden=true;$("f-remind").value="7";$("f-group").value="autre";updateDateHint();
+  const gc=$("f-gcal").checked;editingId=null;$("form").reset();$("f-gcal").checked=gc;$("voiceBox").hidden=true;$("f-remind").value="7";$("f-group").value="autre";updateDateHint();
   $("submitBtn").textContent="Ajouter";$("formTitle").textContent="Ajouter un anniversaire";$("cancelEdit").hidden=true;$("formMsg").textContent="";
 }
 $("cancelEdit").onclick=resetForm;
@@ -697,6 +713,8 @@ $("form").addEventListener("submit",async e=>{
   if(year!=null&&month===2&&day===29&&!isLeap(year)){msg.textContent=`${year} n'est pas une année bissextile.`;return}
   const it={id:editingId||("b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,day,month,year,remind:+$("f-remind").value,note:$("f-note").value.trim(),phone:$("f-phone").value.trim(),group:$("f-group").value,gifts:(items.find(x=>x.id===editingId)||{}).gifts||[]};
   const wasEdit=!!editingId;
+  // Ouvre Google Agenda tout de suite (pendant le clic, sinon le navigateur bloque la fenêtre)
+  if($("f-gcal").checked&&!wasEdit)openExternal(gcalUrl(it));
   try{await store.save(it);toast(wasEdit?"Anniversaire modifié":`${name} ajouté(e)`);resetForm()}
   catch(err){msg.textContent=err&&err.code==="quota_exceeded"?"Le carnet est plein : supprimez quelques entrées.":"Enregistrement impossible pour le moment. Réessayez."}
 });
@@ -752,6 +770,7 @@ function openSheet(id){
   $("msgText").value=makeMessage(it);$("msgStatus").textContent="";
   $("msgClaude").hidden=!sampleApi;
   renderContact(it);
+  $("gcalLink").href=gcalUrl(it);
   renderGifts();$("sheetBg").hidden=false;$("sheetClose").focus();
 }
 function closeSheet(){sheetId=null;$("sheetBg").hidden=true;try{lastFocus&&lastFocus.focus()}catch{}}
