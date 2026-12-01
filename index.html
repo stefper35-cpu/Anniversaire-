@@ -1578,7 +1578,7 @@ async function renderEphem(it){
       ${st.extra.length?`<p class="eph-src">On fête aussi ce jour-là : ${esc(st.extra.join(", "))}.</p>`:""}</section>
     ${fl.length?`<section><h3>Fêtes ce jour-là</h3><div class="eph-chips">${fl.map(f=>`<span>${esc(f.name)}${f.ferie?" · férié":""}</span>`).join("")}</div></section>`:""}
     <section><h3>Ce jour-là dans l'histoire</h3><div id="ephEvents"><p class="eph-src">Recherche dans Wikipédia…</p></div></section>
-    <section><h3>Ils sont nés un ${esc(`${it.day===1?"1er":it.day} ${MONTHS[it.month-1]}`)}</h3><div id="ephBirths"><p class="eph-src">Recherche dans Wikipédia…</p></div></section>`;
+    <section><h3>Ils sont nés aussi un ${esc(`${it.day===1?"1er":it.day} ${MONTHS[it.month-1]}`)}</h3><div id="ephBirths"><p class="eph-src">Recherche dans Wikipédia…</p></div></section>`;
   const tok=++ephemToken;
   const listHtml=(arr,mark)=>`<ul class="eph-list">${arr.map(f=>`<li class="${mark&&f.year===y?"same":""}"><b>${f.year}</b><span>${esc(factSentence(f.text))}</span></li>`).join("")}</ul>`;
   try{
@@ -1590,25 +1590,29 @@ async function renderEphem(it){
   }catch{if(tok===ephemToken)$("ephEvents").innerHTML=`<p class="eph-src">Impossible de charger les événements ici. Ils s'affichent dans l'application Android ou sur le site, avec une connexion internet.</p>`}
   try{
     const bi=await wikiEvents(it.day,it.month,"Naissances");if(tok!==ephemToken)return;
-    const pos=bi.filter(f=>f.year>=1900).sort((a,b)=>b.year-a.year).slice(0,40);
+    const pos=bi.filter(f=>f.year>0).sort((a,b)=>b.year-a.year).slice(0,80);
     const shown=12;
     $("ephBirths").innerHTML=pos.length?`<ul class="eph-people">${pos.map((f,i)=>personHtml(f,y,i>=shown)).join("")}</ul>`
       +(pos.length>shown?`<button type="button" class="ghost small" id="ephMore">Afficher ${pos.length-shown} de plus</button>`:"")
-      +`<p class="eph-src">Touche un nom pour lire sa page Wikipédia. Source : Wikipédia.</p>`:`<p class="eph-src">Aucune naissance trouvée.</p>`;
+      +`<p class="eph-src">Personnalités vivantes et disparues, de la plus récente à la plus ancienne. Touche un nom pour lire sa page Wikipédia. Source : Wikipédia.</p>`:`<p class="eph-src">Aucune naissance trouvée.</p>`;
   }catch{if(tok===ephemToken)$("ephBirths").innerHTML=`<p class="eph-src">Impossible de charger cette liste ici.</p>`}
 }
 // Célébrités nées le même jour : pastille selon le métier
 const METIERS=[[/footbal|rugby|tennis|basket|cycliste|athlète|nageu|skieu|boxeu|judoka|sportif|sportive|pilote|joueu|handball|golf/i,"🏅"],
   [/chanteu|music|rappeu|compositeu|pianiste|guitariste|batteu|violon|dj|groupe/i,"🎤"],[/acteu|actrice|comédien|cinéaste|réalisat|humoriste|animat/i,"🎬"],
-  [/écrivain|romancier|romancière|poète|auteu|scénariste|journaliste|philosophe/i,"✍️"],[/politi|président|ministre|député|roi|reine|prince|princesse|sénat/i,"🏛️"],
+  [/écrivain|romancier|romancière|poète|auteu|scénariste|journaliste|philosophe/i,"✍️"],[/\b(roi|reine|empereur|impératrice|prince|princesse|tsar|pharaon|duc|duchesse)\b/i,"👑"],[/politi|président|ministre|député|sénat|militaire|général|résistant/i,"🏛️"],[/saint|sainte|pape|religieu|prêtre|moine/i,"🙏"],[/explorat|navigat|aviat/i,"🧭"],
   [/peintre|sculpt|photographe|dessinat|architecte|styliste|créat/i,"🎨"],[/scientifique|physicien|chimiste|mathématicien|médecin|astronaute|ingénieu|biologiste|inventeu/i,"🔬"],
   [/mannequin|influenceu|youtubeu|vidéaste/i,"📸"]];
 function personHtml(f,y,hide){
-  const t=factSentence(f.text), i=t.indexOf(", "), name=i>0?t.slice(0,i):t, desc=i>0?t.slice(i+2):"";
+  let t=factSentence(f.text);
+  // Personnalité décédée : « († 2003) » ou « (mort en 2003) »
+  const dm=/\(\s*(?:†|mort|morte|décédée?)\s*(?:en\s*|le\s*[^)]*?)?(\d{3,4})\s*\)/i.exec(t);const died=dm?+dm[1]:null;
+  if(dm)t=t.replace(dm[0],"").replace(/\s+([.,])/g,"$1").replace(/\s{2,}/g," ").trim();
+  const i=t.indexOf(", "), name=i>0?t.slice(0,i):t, desc=i>0?t.slice(i+2):"";
   const emo=(METIERS.find(([re])=>re.test(desc))||[0,""])[1];
   const ini=name.replace(/\(.*?\)/g,"").trim().split(/\s+/).filter(Boolean);const av=emo||((ini[0]||"?")[0]+(ini.length>1?ini[ini.length-1][0]:"")).toUpperCase();
   const href=f.link?"https://fr.wikipedia.org/wiki/"+encodeURIComponent(f.link.replace(/ /g,"_")):"";
-  return `<li class="${y&&f.year===y?"same":""}"${hide?" hidden":""}><span class="pp-av" aria-hidden="true">${esc(av)}</span><div><b>${href?`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(name)}</a>`:esc(name)}</b><small>${f.year}${y?` · ${f.year===y?"la même année":Math.abs(f.year-y)+(f.year<y?" ans avant":" ans après")}`:""}</small>${desc?`<span>${esc(desc)}</span>`:""}</div></li>`;
+  return `<li class="${y&&f.year===y?"same":""}"${hide?" hidden":""}><span class="pp-av" aria-hidden="true">${esc(av)}</span><div><b>${href?`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(name)}</a>`:esc(name)}</b><small>${f.year}${died?` – † ${died}`:""}${y?` · ${f.year===y?"la même année":Math.abs(f.year-y)+(f.year<y?" ans avant":" ans après")}`:""}</small>${desc?`<span>${esc(desc)}</span>`:""}</div></li>`;
 }
 document.addEventListener("click",e=>{if(e.target.closest("#ephMore")){for(const li of document.querySelectorAll(".eph-people li[hidden]"))li.hidden=false;e.target.closest("#ephMore").remove()}});
 function setSheetTab(t){
