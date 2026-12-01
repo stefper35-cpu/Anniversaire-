@@ -217,6 +217,12 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .msg-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .msg-tools select{width:auto}
 #msgText{min-height:110px;line-height:1.5}
+.emoji-panel{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.emoji-panel .eg{display:flex;flex-direction:column;gap:4px}
+.emoji-panel .eg span{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.emoji-panel .ei{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px}
+.emoji-panel .ei button{background:transparent;border-radius:8px;padding:4px 0;font-size:1.4rem;line-height:1.3}
+.emoji-panel .ei button:hover,.emoji-panel .ei button:focus-visible{background:var(--line)}
 /* Carte « prochain anniversaire » */
 .next{display:flex;align-items:center;gap:16px;padding:16px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);cursor:pointer;text-align:left;width:100%;color:var(--ink);font-weight:400}
 .next .big{margin-left:auto;text-align:center;flex:none;font-family:var(--font-display);line-height:1}
@@ -461,6 +467,10 @@ a.btnlink.wa svg{width:18px;height:18px}
         <button type="button" class="ghost small" id="msgClaude" hidden>Écrire avec Claude</button>
       </div>
       <textarea id="msgText" aria-label="Message à envoyer"></textarea>
+      <div class="emoji-bar">
+        <button type="button" class="ghost small" id="emojiToggle" aria-expanded="false" aria-controls="emojiPanel">😊 Ajouter un émoji</button>
+      </div>
+      <div class="emoji-panel" id="emojiPanel" hidden></div>
       <div class="msg-tools"><button type="button" class="primary small" id="msgCopy">Copier le message</button><span id="contactBtns" class="msg-tools"></span><span class="status" id="waHint"></span><span class="status" id="msgStatus"></span></div>
     </section>
   </div>
@@ -969,6 +979,7 @@ function openSheet(id){
   $("sheetSub").textContent=`${GROUPS[gKey(it)]} · ${n.occ.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} · ${inLabel(n.days).toLowerCase()}${n.age!=null?` · ${n.age} ans`:""}`;
   $("msgTone").value=gKey(it)==="travail"?"formel":(n.age!=null&&n.age<13)?"enfant":(n.age!=null&&n.age>=18&&n.age%10===0)?"rond":"affectueux";
   $("msgText").value=makeMessage(it);$("msgStatus").textContent="";
+  $("emojiPanel").hidden=true;$("emojiToggle").setAttribute("aria-expanded","false");
   $("msgClaude").hidden=!sampleApi;
   renderContact(it);
   $("gcalLink").href=gcalUrl(it);
@@ -1063,6 +1074,27 @@ $("msgTone").addEventListener("change",()=>{msgIdx=0;const it=curSheetItem();if(
 $("msgText").addEventListener("input",()=>{const it=curSheetItem();if(it)renderContact(it)});
 $("contactBtns").addEventListener("click",e=>{if(!e.target.closest("#addPhone"))return;const it=curSheetItem();if(!it)return;closeSheet();startEdit(it);setTimeout(()=>$("f-phone").focus(),350)});
 $("msgNext").onclick=()=>{msgIdx++;const it=curSheetItem();if(it){$("msgText").value=makeMessage(it);renderContact(it)}};
+// ----- Émojis -----
+const EMOJIS=[
+  ["Fête","🎂🎉🎈🎁🥳🍰🧁🎊🥂🍾🕯️🎶🪅🍫"],
+  ["Cœurs","❤️🧡💛💚💙💜🤍💖💝💕😘😍🥰🤗"],
+  ["Sourires","😊😄😂🤣😉😎🤩😇🙌👏🙏💪👍✌️"],
+  ["Nature","🌸🌹💐🌻🌷🍀🌟✨☀️🌈🦋🌺"],
+  ["Personnes","👶🧒👧👦🧑👩👨👵👴🎓🏆👑"]
+];
+$("emojiPanel").innerHTML=EMOJIS.map(([t,list])=>`<div class="eg"><span>${t}</span><div class="ei">${Array.from(new Intl.Segmenter("fr",{granularity:"grapheme"}).segment(list),x=>x.segment).map(e=>`<button type="button" data-e="${e}" aria-label="Ajouter ${e}">${e}</button>`).join("")}</div></div>`).join("");
+$("emojiToggle").onclick=()=>{const p=$("emojiPanel");p.hidden=!p.hidden;$("emojiToggle").setAttribute("aria-expanded",String(!p.hidden))};
+$("emojiPanel").addEventListener("pointerdown",e=>{if(e.target.closest("button[data-e]"))e.preventDefault()}); // garde le curseur dans le message
+$("emojiPanel").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-e]");if(!b)return;
+  const ta=$("msgText"), em=b.dataset.e;
+  const st=ta.selectionStart??ta.value.length, en=ta.selectionEnd??ta.value.length;
+  const before=ta.value.slice(0,st), sp=before&&!/\s$/.test(before)?" ":"";
+  ta.value=before+sp+em+ta.value.slice(en);
+  const pos=st+sp.length+em.length;try{ta.setSelectionRange(pos,pos)}catch{}
+  const it=curSheetItem();if(it)renderContact(it);
+});
+
 $("msgCopy").onclick=()=>{
   const ta=$("msgText");
   const done=()=>$("msgStatus").textContent="Copié, vous pouvez le coller dans un SMS.";
