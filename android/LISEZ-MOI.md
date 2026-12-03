@@ -12,3 +12,10 @@ Où se trouve quoi :
 
 Fichier pour le Play Store : **Build → Generate Signed App Bundle / APK… → Android App Bundle**,
 avec la clé `upload-anniversaires.jks` (alias `upload`). Augmente `versionCode` dans `app/build.gradle` à chaque nouvelle version.
+
+Achat Premium (Google Play Billing) :
+- Le produit doit exister dans la Play Console : **Monétiser avec Play → Produits → Produits ponctuels**,
+  identifiant **`premium`** (voir `PlayBilling.java`), prix 4,99 €, état Actif.
+- Il faut un profil de paiement (marchand) Google Play pour pouvoir le créer.
+- Pour tester sans payer : ajoute ton adresse Gmail dans **Paramètres → Test de licence** de la Play Console.
+- Dans Android Studio, `versionCode` vaut 100 par défaut : augmente-le à chaque nouvel envoi sur Google Play.

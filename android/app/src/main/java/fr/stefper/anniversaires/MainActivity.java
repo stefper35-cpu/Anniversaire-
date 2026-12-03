@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private Uri cameraUri;
 
     private WebView webView;
+    private PlayBilling billing;
     private ValueCallback<Uri[]> fileCallback;
 
     @Override
@@ -75,6 +76,18 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(true);
+
+        billing = new PlayBilling(this, new PlayBilling.Listener() {
+            @Override
+            public void onPrice(String formattedPrice) {
+                callPage("onPlayPrice", formattedPrice, null);
+            }
+
+            @Override
+            public void onPurchaseState(String state, String message) {
+                callPage("onPlayPurchase", state, message);
+            }
+        });
 
         webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
 
@@ -137,6 +150,25 @@ public class MainActivity extends Activity {
         ReminderWorker.schedule(this);
     }
 
+    /** Appelle window.<fn>(a, b) dans la page, depuis n'importe quel fil. */
+    private void callPage(String fn, String a, String b) {
+        final String js = "window." + fn + "&&window." + fn + "(" + org.json.JSONObject.quote(a == null ? "" : a)
+                + "," + org.json.JSONObject.quote(b == null ? "" : b) + ")";
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (billing != null) billing.restorePurchases();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (billing != null) billing.destroy();
+        super.onDestroy();
+    }
+
     private void askNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -176,6 +208,21 @@ public class MainActivity extends Activity {
 
     /** Fonctions appelées depuis la page (window.AndroidBridge). */
     private class Bridge {
+
+        @JavascriptInterface
+        public boolean billingAvailable() {
+            return billing != null;
+        }
+
+        @JavascriptInterface
+        public boolean isPremiumOwned() {
+            return billing != null && billing.isOwned();
+        }
+
+        @JavascriptInterface
+        public void buyPremium() {
+            runOnUiThread(() -> { if (billing != null) billing.buy(); });
+        }
 
         @JavascriptInterface
         public void syncBirthdays(String json) {

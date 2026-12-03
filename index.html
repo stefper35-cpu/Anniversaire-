@@ -1416,12 +1416,16 @@ const FREE_LIMIT=30;
 const CODE_HASHES=["c91cce35440b7e9f9db2be4214ae3c689e387dbe7a0041d55164d0f99967fdc0", "6815208bb8d97d10410a8cf01e8db4e46afaa699dd719696584c77891a256ebb", "e59a624b7eb78f662722f68978c056398f5a6be6cfa4f491298dc88258792d97", "ff594654ea37df9a80ac164bec4701f4bd4989a606a183b49478efda9727ae64", "195dfd1c649ffa8d9a691ad8d78175e1e4fe5f7df57a75b2e8d996e3bac78459", "8e726641c874d483410f04e58906c5a22233baa1abd72d7ea2a0604cc26c1840", "c76becd34af9e3aeec5e27c598295eeeefb19e98608878abe679613749e2a64b", "361fddb7c72cf8145b04ff4c88b34ff4032d28ccf61ee67375e2072849b7a6a6", "29c1d7bdddbe18b2b2da1e5202b3a601404ced3169d1683f3ebcaa932ff4eb89", "2267ae2c5b20ae9a1ef21678bb7a176a562db65786f490bef858aadefb940e4a", "15617aa04ac358077752ab509d8b0732bef544296548c3b8d1df29ce2294ec28", "80acb8a69e21954ad8fcdddd5a72f1c0b53d4b8a326181f6e75feb4195b7cc57", "313a3741bdfcd9714afd3331552163352c3ca55173cdb4c0c11024b39fc19d14", "7d20122415694ab8aac70753aa5fa99d4fcf483ded3596be0e4a15b16e1847f1", "cb8ee31cedec7325ccf4fa2a581a88fd4de400fe3b58fc3e221bf6071a36d154", "f82b090b1fe434ff523f5044749ec36fd956863a84a5287e56cc1dfb9de681bf", "c455040b0f078856a112d4c91325c49f4349b78290b754c9ebf24923df1fe05c", "1477c3819a5f617c6209a27ba9e932b19087d58bcf79ea199e3bb210da31fc52", "21d23c4be310ea6ac3733d8879bbfdef3f5fb6ea8c83235e65d6c39f2eb38932", "0ae4adc89aa2138b5abb5637e1c4a374b8ff3fe353ed804e635a8995c2117ef3", "9bb70b74576d75f43a2d1bbd362b4af19b3edb53b72e159cb0ed676e20fe98f7", "30b1746098e5c75e504fec0e48b9e620171856f9f771f47be3ca2fe47b81b773", "faa8de338f181071c6466fb8ad57a74bf1ab2e6ab2283c07443cce79a6bfc734", "3dea6d7c1e3acd2cf5f256c383638b756e48e3f5b5ec2f8acb4f98ead011cac8", "20c62528b6c7201034f074d73259914c4af0d94bf8a666fc1482166ad7b7bc40", "bdbeb7cdd95de6a484c932e6e586759b9605b60fd0156ab8df5a7dc8b026eb5b", "3550750b69d69fd280b337938ee5296d369ebead92b118a63f8adcb0415da01d", "e9c6a50f1ae8f5fad7c150fbf6941b2a8da7ea93c007d8b0847e0ccbb236534d", "7f12eac110d7b110a9655ad48bf86604ae8cde77cc1dc689b9d0c57fa8af7974", "9e1ac6db034ebb764be8f44e68368991b41be08051c66c6bc113a0da69caae9d", "489d50d61d124b8e7c7d8c6e25996fb3b06e6a0c9cdae1a2d8fcfb4634f544ac"];
 let premium=false;
 try{premium=localStorage.getItem("anniv-premium")==="1"}catch{}
+// Appli Android installée depuis Google Play : achat intégré « premium »
+const PLAY=(()=>{try{return !!(window.AndroidBridge&&AndroidBridge.billingAvailable&&AndroidBridge.billingAvailable())}catch{return false}})();
+let playPrice="";
+try{if(PLAY&&AndroidBridge.isPremiumOwned())premium=true}catch{}
 if(window.claude)premium=true; // la version dans Claude reste complète pour son propriétaire
 function isPremium(){return premium}
 function applyPremium(){
   document.body.classList.toggle("free",!premium);
   $("premiumBanner").hidden=premium;$("premiumChip").hidden=!premium;
-  $("payPrice").textContent=PREMIUM_PRICE;
+  $("payPrice").textContent=playPrice||PREMIUM_PRICE;
   $("remindHint").textContent=premium?"plusieurs choix possibles":"1 choix · plusieurs avec Premium ⭐";
 }
 function paywall(reason){
@@ -1432,15 +1436,26 @@ function needPremium(reason){if(premium)return true;paywall(reason);return false
 $("premiumBanner").onclick=()=>paywall();
 $("payClose").onclick=()=>{$("payBg").hidden=true};
 $("payBg").addEventListener("click",e=>{if(e.target===$("payBg"))$("payBg").hidden=true});
-$("payBuy").onclick=()=>{if(BUY_URL)openExternal(BUY_URL);else{$("codeMsg").textContent="Le paiement en ligne arrive bientôt. En attendant, utilise un code de déblocage.";$("payBg").querySelector("details").open=true}};
+function unlockPremium(msg){
+  premium=true;try{localStorage.setItem("anniv-premium","1")}catch{}
+  applyPremium();$("payBg").hidden=true;toast(msg||"⭐ Premium activé, merci !");confetti(200);render();renderDeco();
+}
+// Appelées par l'appli Android (Google Play Billing)
+window.onPlayPrice=p=>{if(p){playPrice=p;applyPremium()}};
+window.onPlayPurchase=(state,msg)=>{
+  if(state==="owned"){if(!premium)unlockPremium("⭐ Premium restauré");}
+  else if(state==="purchased")unlockPremium();
+  else if(state==="pending"){$("codeMsg").textContent="Paiement en attente : Premium s'activera dès qu'il sera confirmé.";$("payBg").hidden=false}
+  else if(state==="error"){$("codeMsg").textContent=msg||"Le paiement n'a pas pu aboutir. Réessaie dans un instant.";$("payBg").hidden=false}
+};
+$("payBuy").onclick=()=>{if(PLAY){$("codeMsg").textContent="";try{AndroidBridge.buyPremium()}catch{$("codeMsg").textContent="Google Play n'est pas disponible pour le moment."}return}if(BUY_URL)openExternal(BUY_URL);else{$("codeMsg").textContent="Le paiement en ligne arrive bientôt. En attendant, utilise un code de déblocage.";$("payBg").querySelector("details").open=true}};
 async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 $("codeForm").addEventListener("submit",async e=>{
   e.preventDefault();const c=$("codeInput").value.trim().toUpperCase().replace(/\s+/g,"");
   if(!c){$("codeInput").focus();return}
   let ok=false;try{ok=CODE_HASHES.includes(await sha256("anniv:"+c))}catch{}
   if(!ok){$("codeMsg").textContent="Ce code n'est pas valable. Vérifie les lettres et les tirets.";return}
-  premium=true;try{localStorage.setItem("anniv-premium","1")}catch{}
-  applyPremium();$("payBg").hidden=true;$("codeInput").value="";toast("⭐ Premium activé, merci !");confetti(200);render();renderDeco();
+  $("codeInput").value="";unlockPremium();
 });
 $("premiumChip").onclick=()=>toast("⭐ Premium est activé sur cet appareil");
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("payBg").hidden)$("payBg").hidden=true});

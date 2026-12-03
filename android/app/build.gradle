@@ -10,7 +10,8 @@ android {
         applicationId 'fr.stefper.anniversaires'
         minSdk 29
         targetSdk 36
-        def run = System.getenv('GITHUB_RUN_NUMBER') ?: '1'
+        // Sur GitHub : numéro de la construction. Dans Android Studio : 100 (au-dessus de la version 43 déjà envoyée sur Google Play)
+        def run = System.getenv('GITHUB_RUN_NUMBER') ?: '100'
         versionCode = Integer.parseInt(run)
         versionName = "1.0." + run
     }
@@ -48,4 +49,5 @@ dependencies {
     implementation 'androidx.core:core:1.13.1'
     implementation 'androidx.webkit:webkit:1.11.0'
     implementation 'androidx.work:work-runtime:2.9.1'
+    implementation 'com.android.billingclient:billing:8.3.0'
 }
