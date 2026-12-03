@@ -28,6 +28,9 @@ jobs:
           mkdir -p android/app/src/main/assets
           cp index.html manifest.webmanifest icon.svg icon-192.png icon-512.png apple-touch-icon.png favicon-32.png android/app/src/main/assets/
 
+      - name: Ajouter le lanceur Gradle (pour Android Studio)
+        run: gradle -p android wrapper --gradle-version 8.13 --no-daemon
+
       - name: Construire l'APK
         run: gradle -p android assembleRelease bundleRelease --no-daemon --stacktrace
 
@@ -35,6 +38,8 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk Anniversaires.apk
           cp android/app/build/outputs/bundle/release/app-release.aab Anniversaires.aab
+          rm -rf android/app/build android/build android/.gradle
+          mv android Anniversaires-AndroidStudio && zip -qr Projet-Android-Studio.zip Anniversaires-AndroidStudio && mv Anniversaires-AndroidStudio android
 
       - uses: actions/upload-artifact@v4
         with:
@@ -52,4 +57,5 @@ jobs:
           files: |
             Anniversaires.apk
             Anniversaires.aab
+            Projet-Android-Studio.zip
           make_latest: true
